@@ -1,6 +1,7 @@
+import { application } from "./controllers/application"
 import { Controller } from "@hotwired/stimulus"
 
-export default class extends Controller {
+class GridController extends Controller {
   static targets = [ "statusConsole" ] // Make sure your status element is registered
   async connect() {
     // 1. Dynamic Code-Splitting: Only fetch the heavy library when this element physically enters the DOM
@@ -381,4 +382,4 @@ this.hot = new this.Handsontable(gridContainer, gridOptions);
 
 
 }
-
+window.Stimulus.register("grid", GridController)

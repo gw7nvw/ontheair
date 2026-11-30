@@ -1,3 +1,5 @@
+<%= javascript_include_tag "grid_controller", "data-turbo-track": "reload", type: "module" %>
+
 <div id="actionbar" class="span7">
   <div id="crumbs">
     <%=link_to "Home", '/', :remote => true,  :onclick => "linkHandler(event,'home')" %>

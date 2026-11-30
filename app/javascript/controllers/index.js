@@ -4,5 +4,3 @@
 
 import { application } from "./application"
 
-import GridController from "./grid_controller"
-application.register("grid", GridController)
