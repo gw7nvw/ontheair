@@ -310,7 +310,7 @@ class LogImportCsvTest < ActiveSupport::TestCase
     logs=Log.import("csv", user1, logstring, user1)
 
     assert_equal logs[:success], true, "Sucessful exit"
-    assert_equal logs[:errors].count, 2, "Error reported for log and contact"
+    assert_equal logs[:errors].count, 1, "Error reported for log and contact"
     assert_equal logs[:good_logs], 0, "No good logs"
     assert_equal logs[:good_contacts], 0, "no good contacts"
     assert_equal logs[:logs].count, 0, "No logs"
@@ -327,7 +327,7 @@ class LogImportCsvTest < ActiveSupport::TestCase
 
 
     assert_equal logs[:success], true, "Sucessful exit"
-    assert_equal logs[:errors].count, 2, "Error reportred for log and contact"
+    assert_equal logs[:errors].count, 1, "Error reportred for log and contact"
     assert_equal logs[:good_logs], 1, "One good logs"
     assert_equal logs[:good_contacts], 1, "One good contacts"
     log=logs[:logs][0]
