@@ -301,6 +301,7 @@ else
   match "/sessions", to: "static_pages#home",    via: "get"
   match "/signin",  to: "sessions#new",         via: "get"
   match "/signout", to: "sessions#destroy",     via: "delete"
+  match "/signout", to: "sessions#destroy",     via: "get"
 
   resources :password_resets, only: [ :new, :create, :edit, :update ]
   get "password_resets/new"
