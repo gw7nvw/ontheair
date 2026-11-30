@@ -177,23 +177,28 @@ this.hot = new this.Handsontable(gridContainer, gridOptions);
         body: JSON.stringify({ data: tablePayload })
       });
 
-      if (!response.ok) throw new Error('Network save validation failed');
+      if (response.ok) {
 
-      // 5. Parse the returned clean database data array strings
-      const freshServerData = await response.json();
-
-      if (freshServerData && this.hot) {
-        // Load the updated database rows (including newly assigned database IDs) back into the matrix cells
-        this.hot.loadData(freshServerData);
-
-        this.statusConsoleTarget.innerText = 'Data saved';
-        if (submitButton) {
-          submitButton.disabled = false;
+        // 5. Parse the returned clean database data array strings
+        const freshServerData = await response.json();
+  
+        if (freshServerData && this.hot) {
+          // Load the updated database rows (including newly assigned database IDs) back into the matrix cells
+          this.hot.loadData(freshServerData);
+  
+          this.statusConsoleTarget.innerText = 'Data saved';
+          if (submitButton) {
+            submitButton.disabled = false;
+          }
         }
+      } else {
+        const result = await response.json().catch(() => ({}));
+        const message = result.errors ? result.errors.join("\n") : "Save failed due to a server error.";
+        this.statusConsoleTarget.innerText = message;
       }
     } catch (error) {
-      console.error("Handsontable background commit failed:", error);
-      this.statusConsoleTarget.innerText = 'Save error';
+       console.error("Handsontable background commit failed:", error);
+       this.statusConsoleTarget.innerText = "Error: "+error;
     }
   }
 //  Handsontable.dom.addEvent(save, 'click', function() {

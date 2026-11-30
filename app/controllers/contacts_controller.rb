@@ -256,6 +256,8 @@ class ContactsController < ApplicationController
       # convert to WGS84 (EPSG4326) for database
       fromproj4s = Projection.find_by_id(2193).proj4
       toproj4s = Projection.find_by_id(4326).proj4
+      fromproj4s += " +type=crs" unless fromproj4s.include?("+type=crs")
+      toproj4s   += " +type=crs" unless toproj4s.include?("+type=crs")
 
       fromproj = RGeo::CoordSys::Proj4.new(fromproj4s)
       toproj = RGeo::CoordSys::Proj4.new(toproj4s)

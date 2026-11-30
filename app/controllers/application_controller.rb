@@ -82,6 +82,7 @@ class ApplicationController < ActionController::Base
       end
 
       trs=2193
+      Rails.logger.error "JJJJJ : #{srs}, #{trs}"
       xyarr= transform_geom(x, y, srs, trs)
       @map_x=xyarr[0]  if xyarr
       @map_y=xyarr[1] if xyarr

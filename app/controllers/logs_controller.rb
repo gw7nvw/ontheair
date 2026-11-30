@@ -316,7 +316,9 @@ class LogsController < ApplicationController
       #      end
       logger.debug "TABLE: #{table_rows.to_json}"
 
+      row_count=0
       table_rows.each do |row|
+        row_count+=1
         rid = row["id"].to_i
         if rid && (rid >= 1)
           cle = Contact.find_by_id(rid)
@@ -361,7 +363,13 @@ class LogsController < ApplicationController
 
         Rails.logger.debug "ASSTE2_CODES: #{cle.asset2_codes.to_json}"
         Rails.logger.debug "#{cle.to_json}"
-        unless cle.save then status = 500; puts "error" end
+        unless cle.save then 
+          status = 500;
+          puts "error" 
+          Rails.logger.warn("Failed to save contact #{cle.id}: #{cle.errors.full_messages.join(', ')}")
+          render json: { errors: ["Row #{row_count}:"]+cle.errors.full_messages }, status: :unprocessable_entity
+          return
+        end
         ids << cle.id
       end
       # delete entries not in our post

@@ -172,6 +172,9 @@ module MapHelper
     fromproj4s = Projection.find_by_id(srs).proj4
     toproj4s = Projection.find_by_id(trs).proj4
 
+    fromproj4s += " +type=crs" unless fromproj4s.include?("+type=crs")
+    toproj4s   += " +type=crs" unless toproj4s.include?("+type=crs")
+
     fromproj = RGeo::CoordSys::Proj4.new(fromproj4s)
     toproj = RGeo::CoordSys::Proj4.new(toproj4s)
 

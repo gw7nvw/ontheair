@@ -35,6 +35,8 @@ module Ontheair
      config.time_zone = "UTC"
     # config.eager_load_paths << Rails.root.join("extras")
     config.active_record.schema_format = :sql
+    config.active_record.belongs_to_required_by_default = false
+
     #    config.middleware.insert_after ActionDispatch::Session::ActiveRecordStore, SkipBotSessions
     # Disable middlewarer in API VHOST, enable otherwise
     if ENV["RAILS_API_ONLY"] == true

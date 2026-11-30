@@ -240,38 +240,39 @@ class AssetsController < ApplicationController
     dxcc = @current_dxcc if !dxcc
     @dxcc_selected = dxcc
 
-    whereclause = "true"
-
-    whereclause = "is_active is true" unless params[:active]
-
-    whereclause += " and minor is not true" if params[:minor]
-    whereclause += " and country = '#{dxcc}'" if dxcc
     asset_type = params[:type]
-
     if params[:asset_type] && params[:asset_type][:name] && (params[:asset_type][:name] != "") && (params[:asset_type][:name] != "all")
       asset_type = params[:asset_type][:name]
     end
 
-    whereclause += " and asset_type = '" + asset_type + "'" if asset_type
+    scope = Asset.all
+
+    scope = scope.where(is_active: true) unless params[:active].present?
+    scope = scope.where.not(minor: true) if params[:minor].present?
+    scope = scope.where(country: dxcc) if dxcc.present?
+    scope = scope.where(asset_type: asset_type) if asset_type.present?
 
     asset_type = "all" if !asset_type || (asset_type == "")
     @asset_type = AssetType.find_by(name: safe_param(asset_type))
 
     @searchtext = safe_param(params[:searchtext] || "")
     unless @limit
-      if params[:searchtext] && (params[:searchtext] != "")
+      if params[:searchtext].present?
         @limit = 500 # 100
-        whereclause = whereclause + " and (unaccent(lower(name)) like '%%" + @searchtext.downcase + "%%' or lower(code) like '%%" + @searchtext.downcase + "%%' or lower(old_code) like '%%" + @searchtext.downcase + "%%')"
+        sanitized_search = "%#{Asset.sanitize_sql_like(params[:searchtext].downcase)}%"
+
+        scope = scope.where(
+          "unaccent(lower(name)) LIKE :q OR lower(code) LIKE :q OR lower(old_code) LIKE :q",
+    q: sanitized_search
+        )
       else
         @limit = 500 # 20
       end
     end
 
-    @fullassets = Asset.find_by_sql [ "select id,name,code,asset_type,url,is_active,safecode,category,minor,district,region,altitude,location,description from assets where id in (select id from assets where " + whereclause + " order by name limit #{@limit}) order by name" ]
+    @count = scope.count
+    @fullassets = scope.select( :id, :name, :code, :asset_type, :url, :is_active, :safecode, :category, :minor, :district, :region, :altitude, :location, :description).order(:name).limit(@limit)
     @assets = @fullassets.paginate(per_page: 40, page: params[:page])
-    counts = Asset.find_by_sql [ "select count(id) as id from assets where " + whereclause ]
-    # @count=0;
-    @count = counts && counts.first ? counts.first.id : 0
   end
 
   def index
