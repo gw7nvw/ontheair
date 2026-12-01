@@ -250,7 +250,7 @@ class PostsController < ApplicationController
         spot = ConsolidatedSpot.find_by(id: params[:spot].to_i)
         if spot
           @post.is_qrp = spot.is_qrp
-          @post.callsign = spot.activatorCallsign
+          @post.callsign = spot.activator_raw_callsign || spot.activatorCallsign
           @post.freq = spot.frequency
           @post.mode = spot.mode
           @post.asset_codes = spot.code if spot.code

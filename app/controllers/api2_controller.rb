@@ -56,22 +56,28 @@ class Api2Controller < ApplicationController
   # API:           values   - OC/NA/SA/AN/EU/AS/AF/ALL (default: ALL)
   # API:         max_age    - how many minutes before now to return
   # API:           values   - (integer) (default: 120)
+  # API:         no_history - Set to any value to disable return of the spot history array
   # API:       Returns:
   # API:         spotID     - unique identifier
-  # API:         updatedAt  - last spot time (timestamp)
-  # API:         activatorCallsign
-  # API:                    - callsign of activator (string)
-  # API:         lastSpotterCallsign
-  # API:                    - callsign of most recent spotter (string)
+  # API:         operator   - base callsign of activator minus prefixes/suffixes (string)
+  # API:         lastTime   - last spot time (timestamp)
+  # API:         lastSpotterCallsign   
+  # API:                    - full reported callsign of spotter in latest spot (string)
+  # API:         lastActivatorCallsign   
+  # API:                    - full callsign of activator in latest spot (string)
+  # API:         lastComments   
+  # API:                    - comments in latest spot (string)
   # API:         frequency  - frequency (float)
   # API:         mode       - mode (string)
   # API:         band       - band by wavelength (string)
   # API:         dxcc       - DXCC prefix (string)
   # API:         continent  - 2-letter continent code (string)
+  # API:         is_portable- boolean
+  # API:         is_qrp     - boolean
   # API:         location   - Array of location data
   # API:           values   - [[reference1, award_class1, site_name1], [reference2... ]]
-  # API:         comments   - Array of comments from all spots & re-spots, oldest first
-  # API:           values   - [comment1, comment2, comment2 ...]
+  # API:         history    - Array of spots / respots
+  # API:           values   - [[spot_time, spotter_callsign, activator_callsign, spot_comment], [spot_time ...]] 
   # API:       e.g:
   # API:         https://ontheair.nz/api2/spots/index?max_age=20&continent=NA
   def pnp_spots_index
@@ -81,7 +87,10 @@ class Api2Controller < ApplicationController
 
     duration = params[:max_age].to_i if params[:max_age]
     start_time = duration.minutes.ago.utc.iso8601
-    res = ConsolidatedSpot.get_pnp2_spots(start_time, zone)
+
+    history = true
+    history = false if params[:no_history]
+    res = ConsolidatedSpot.get_pnp2_spots(start_time, zone, history)
 
     render json: res.to_json
   end

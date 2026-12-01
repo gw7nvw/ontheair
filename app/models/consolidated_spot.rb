@@ -92,22 +92,36 @@ class ConsolidatedSpot < ActiveRecord::Base
     connection.select_all(sanitized_sql)
   end
 
-  def self.get_pnp2_spots(start_time, zone)
+  def self.get_pnp2_spots(start_time, zone, include_history=true)
+    history_select = if include_history
+      <<~SQL.strip
+        ,
+        (SELECT ARRAY_AGG(ARRAY[b, c, t, TRIM(COALESCE(SUBSTRING(n FROM ':(.*)\\('), n))])
+            FROM unnest(time, callsign, activator_raw_callsign, comments) AS elements(b, c, t, n)
+        ) AS history
+      SQL
+    else
+      ""
+    end
+
     sql = <<-SQL
       SELECT#{' '}
         id as "spotID",
-        updated_at as "updatedAt",
-        "activatorCallsign",
-        callsign[cardinality(callsign)] AS "lastSpotterCallsign",
+        "activatorCallsign" as operator,
         frequency,
         mode,
         band,
         dxcc,
         continent,
+        is_qrp,
+        is_portable,
+        updated_at as "lastTime",
+        callsign[cardinality(callsign)] AS "lastSpotterCallsign",
+        activator_raw_callsign[cardinality(activator_raw_callsign)] AS "lastActivatorCallsign",
+        TRIM(SUBSTRING(comments[cardinality(comments)] FROM ':(.*)\\(')) AS "lastComments",
         (SELECT ARRAY_AGG(ARRAY[c, t, n])
             FROM unnest(code, spot_type, name) AS elements(c, t, n)
-        ) AS location,
-        comments as comments
+        ) AS location#{history_select}
         FROM consolidated_spots
         WHERE updated_at >= :start_time::timestamptz#{' '}
              AND (:zone = 'ALL' OR continent = :zone)

@@ -37,6 +37,8 @@ class Post < ActiveRecord::Base
   def before_save_actions
     check_codes
     self.mode = self.mode.upcase if self.mode
+    #store callsign before stripping
+    self.raw_callsign=callsign if self.raw_callsign.blank? 
     self.callsign=User.remove_call_suffix(callsign.upcase) if callsign
     location=get_most_accurate_location
     add_containing_codes

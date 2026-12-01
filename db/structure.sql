@@ -745,7 +745,8 @@ CREATE TABLE public.consolidated_spots (
     continent character varying(255),
     is_portable boolean,
     is_qrp boolean,
-    is_mobile boolean
+    is_mobile boolean,
+    activator_raw_callsign character varying[] DEFAULT '{}'::character varying[]
 );
 
 
@@ -1843,7 +1844,8 @@ CREATE TABLE public.posts (
     is_portable boolean,
     is_qrp boolean,
     is_mobile boolean,
-    spotter_callsign character varying
+    spotter_callsign character varying,
+    raw_callsign character varying
 );
 
 
@@ -4144,6 +4146,7 @@ CREATE UNIQUE INDEX unique_schema_migrations ON public.schema_migrations USING b
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261130234150'),
 ('20261116012036'),
 ('20261116011247'),
 ('20261115041208'),
