@@ -142,7 +142,7 @@ sql = <<-SQL
        jsonb_build_object(
          'actTime', replace(f.t_val, ' UTC', ''),
          'actId', f.id,#{' '}
-         'actCallsign', f."activatorCallsign",#{' '}
+         'actCallsign', case when f.is_portable THEN CONCAT(f."activatorCallsign",'/P') ELSE f."activatorCallsign" END,#{' '}
          'actMode', f.mode,
          'actComments', CASE WHEN LENGTH(f.codes_str) - LENGTH(REPLACE(f.codes_str, ',', '')) > 0 THEN CONCAT('[', f.codes_str, '] ', f.comm_val) ELSE f.comm_val END,
          'actFreq', f.frequency,#{' '}
@@ -174,7 +174,7 @@ sql = <<-SQL
        )
      ) AS spot_json
     FROM (#{' '}
-       SELECT id, "activatorCallsign", mode, frequency, code AS code_array, spot_type AS spot_type_array, name AS name_array,
+       SELECT id, "activatorCallsign", mode, frequency, code AS code_array, spot_type AS spot_type_array, name AS name_array, is_portable,
            time[cardinality(time)] AS t_val,#{' '}
            callsign[cardinality(callsign)] AS cs_val,
            spot_type[cardinality(spot_type)] AS st_val,
