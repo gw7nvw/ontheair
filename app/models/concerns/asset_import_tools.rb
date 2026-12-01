@@ -1449,7 +1449,7 @@ module AssetImportTools
           puts "#{self.name} == #{sps.first.unique_name}"
           self.geom_id = sps.first.unique_name
           self.geom_source="VK State Parks"
-          self.boundary = get_state_park_boundary(self.geom_id)
+          self.boundary = Asset.get_state_park_boundary(self.geom_id)
           self.save
           found = true
         end
@@ -1472,7 +1472,7 @@ module AssetImportTools
             self.geom_id = c.unique_name
             self.geom_source="VK State Parks"
             sp = VkStatePark.find_by_sql [ %q{select ST_Multi(ST_Buffer(ST_Simplify(st_union("boundary"),0.0002),0)) as "boundary" from vk_state_park where id = }+c.id.to_s ]
-            self.boundary = get_state_park_boundary(self.geom_id)
+            self.boundary = Asset.get_state_park_boundary(self.geom_id)
             self.save
             puts "assigned "+c.name+" to "+self.name
           end
