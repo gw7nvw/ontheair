@@ -11,73 +11,73 @@ do_get_external_activation:
   description: Runs the perform method in UpdateExternalActivations
 
 do_export_assets:
-  every: 2592000s
+  cron: "0 14 2 * *"
   class: ExportAssets
   args:
   description: Runs the perform method in ExportAssets monthly
 
 do_export_sitemaps:
-  every: 2592000s
+  cron: "15 14 2 * *"
   class: ExportSitemaps
   args:
   description: Runs the perform method in ExportSitemaps monthly
 
 do_tidy_user_agents:
-  cron: 40 1 * * *
+  cron: "40 15 * * *"
   class: TidyUserAgentsJob
   args:
   description: Runs the perform method in TidyUserAgentsJob  daily
 
 do_import_siota:
-  cron: 0 0 1 * *
+  cron: "0 14 1 * *"
   class: UpdateSiota
   args:
   description: Runs the perform method in UpdateSiota  monthly
 
 do_import_sota:
-  cron: 10 0 1 * *
+  cron: "10 14 1 * *"
   class: UpdateSota
   args:
   description: Runs the perform method in UpdateSota  monthly
 
 do_import_illw:
-  cron: 20 0 1 * *
+  cron: "20 14 1 * *"
   class: UpdateIllw
   args:
   description: Runs the perform method in UpdateIllw  monthly
 
 do_import_pota:
-  cron: 30 0 1 * *
+  cron: "30 14 1 * *"
   class: UpdatePota
   args:
   description: Runs the perform method in UpdatePota  monthly
 
 do_import_llota:
-  cron: 40 0 1 * *
+  cron: "40 14 1 * *"
   class: UpdateLlota
   args:
   description: Runs the perform method in UpdateLlota  monthly
 
 do_import_wwff:
-  cron: 50 0 1 * *
+  cron: "50 14 1 * *"
   class: UpdateWwff
   args:
   description: Runs the perform method in UpdateWwff  monthly
 
 do_import_protected_areas:
-  cron: 0 1 1 * *
+  cron: "0 15 1 * *"
   class: UpdateProtectedArea
   args:
   description: Runs the perform method in UpdateProtectedArea  monthly
 
 do_import_nzgdb:
-  cron: 30 0 1 1 *
+  cron: "30 14 1 1 *"
   class: UpdateNzgdb
   args:
   description: Runs the perform method in UpdateNzgdb  yearly
 
 do_import_hema:
-  cron: 30 0 1 1 *
+  cron: "30 14 1 1 *"
   class: UpdateHema
   args:
   description: Runs the perform method in UpdateHema  yearly
