@@ -252,6 +252,7 @@ class AssetsController < ApplicationController
 
     #We must either have a type or search text
     if @asset_type.name=='all' and @searchtext.blank?
+      flash[:success]="Enter at least one search criterium to search"
       scope = Asset.none
     else
       scope = Asset.all
