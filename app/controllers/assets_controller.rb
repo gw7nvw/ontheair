@@ -240,19 +240,22 @@ class AssetsController < ApplicationController
     dxcc = @current_dxcc if !dxcc
     @dxcc_selected = dxcc
 
-    Rails.logger.error "PARAMS_ASSETTYPE: #{params[:asset_type].to_json}"
-
     asset_type = params[:type]
     if params[:asset_type] && params[:asset_type][:name]
       asset_type = params[:asset_type][:name]
     end
-    Rails.logger.error "ASSETTYPE: #{asset_type}"
     asset_type = "all" if !asset_type || (asset_type == "")
     @asset_type = AssetType.find_by(name: safe_param(asset_type))
-    Rails.logger.error "@ASSETTYPE: #{@asset_type.to_json}"
     return head :bad_request unless @asset_type
 
-    scope = Asset.all
+    @searchtext = safe_param(params[:searchtext] || "")
+
+    #We must either have a type or search text
+    if @asset_type.name=='all' and @searchtext.blank?
+      scope = Asset.none
+    else
+      scope = Asset.all
+    end
 
     scope = scope.where(is_active: true) unless params[:active].present?
     scope = scope.where.not(minor: true) if params[:minor].present?
@@ -260,7 +263,6 @@ class AssetsController < ApplicationController
     scope = scope.where(asset_type: @asset_type.name) if @asset_type.name!='all'
 
 
-    @searchtext = safe_param(params[:searchtext] || "")
     unless @limit
       if params[:searchtext].present?
         @limit = 500 # 100
