@@ -245,9 +245,10 @@ class AssetsController < ApplicationController
     if params[:asset_type] && params[:asset_type][:name] && (params[:asset_type][:name] != "") && (params[:asset_type][:name] != "all")
       asset_type = params[:asset_type][:name]
     end
+    Rails.logger.error "ASSETTYPE: #{asset_type}"
     asset_type = "all" if !asset_type || (asset_type == "")
     @asset_type = AssetType.find_by(name: safe_param(asset_type))
-    Rails.logger.error "ASSETTYPE: #{@asset_type.to_json}"
+    Rails.logger.error "@ASSETTYPE: #{@asset_type.to_json}"
     return head :bad_request unless @asset_type
 
     scope = Asset.all
