@@ -157,6 +157,9 @@
 
   <%=render 'logs/list' %>
 
+  <% if signed_in? %>
+    <%=render 'layouts/footer' %>
+  <% end %>
 <script>
 document.getElementById('actionbar-full').innerHTML=document.getElementById('actionbar').innerHTML;
 </script>
