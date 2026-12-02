@@ -240,20 +240,23 @@ class AssetsController < ApplicationController
     dxcc = @current_dxcc if !dxcc
     @dxcc_selected = dxcc
 
+
     asset_type = params[:type]
     if params[:asset_type] && params[:asset_type][:name] && (params[:asset_type][:name] != "") && (params[:asset_type][:name] != "all")
       asset_type = params[:asset_type][:name]
     end
+    asset_type = "all" if !asset_type || (asset_type == "")
+    @asset_type = AssetType.find_by(name: safe_param(asset_type))
+
+    return head :bad_request unless @asset_type
 
     scope = Asset.all
 
     scope = scope.where(is_active: true) unless params[:active].present?
     scope = scope.where.not(minor: true) if params[:minor].present?
     scope = scope.where(country: dxcc) if dxcc.present?
-    scope = scope.where(asset_type: asset_type) if asset_type.present?
+    scope = scope.where(asset_type: @asset_type.name) if @asset_type.name!='all'
 
-    asset_type = "all" if !asset_type || (asset_type == "")
-    @asset_type = AssetType.find_by(name: safe_param(asset_type))
 
     @searchtext = safe_param(params[:searchtext] || "")
     unless @limit
