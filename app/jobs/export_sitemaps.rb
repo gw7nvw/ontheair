@@ -1,11 +1,13 @@
 module ExportSitemaps
   @queue = :ota_scheduled
+  require "builder"
+
   def self.perform
      export_sitemap
   end
 
   def self.export_sitemap
-    File.open("public/sitemap.xml", "w") do |file|
+   File.open(Rails.root.join("public", "sitemap.xml"), "w") do |file|
     xml = Builder::XmlMarkup.new(target: file, indent: 2)
     xml.instruct!
     static_paths = [ "/" ]

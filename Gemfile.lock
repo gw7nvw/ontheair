@@ -488,6 +488,7 @@ DEPENDENCIES
   bcrypt
   bootsnap
   brakeman
+  builder
   capybara
   csv
   dartsass-rails
