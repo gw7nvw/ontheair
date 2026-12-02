@@ -47,6 +47,7 @@ app/javascript/map-script-800.js
 .eslintcache
 /public/rails-assets/
 /public/system/
+/public/sitemap.xml
 # /test/vcr_cassettes
 test/vcr_cassettes/australia_dem/*
 
