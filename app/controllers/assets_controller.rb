@@ -240,9 +240,10 @@ class AssetsController < ApplicationController
     dxcc = @current_dxcc if !dxcc
     @dxcc_selected = dxcc
 
+    Rails.logger.error "PARAMS_ASSETTYPE: #{params[:asset_type].to_json}"
 
     asset_type = params[:type]
-    if params[:asset_type] && params[:asset_type][:name] && (params[:asset_type][:name] != "") && (params[:asset_type][:name] != "all")
+    if params[:asset_type] && params[:asset_type][:name]
       asset_type = params[:asset_type][:name]
     end
     Rails.logger.error "ASSETTYPE: #{asset_type}"
