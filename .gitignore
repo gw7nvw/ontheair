@@ -48,6 +48,10 @@ app/javascript/map-script-800.js
 /public/rails-assets/
 /public/system/
 /public/sitemap.xml
+/public/assets/assets.json
+/public/assets/assets.csv
+/public/assets/sites.json
+/public/sitemap.xml
 # /test/vcr_cassettes
 test/vcr_cassettes/australia_dem/*
 
