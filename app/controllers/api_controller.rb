@@ -151,8 +151,31 @@ class ApiController < ApplicationController
       start_time=params[:start_time].to_time
     end
 
-    spots=Post.find_by_sql [ "select p.id, p.description as comments, p.referenced_time, rtrim(p.site,'; ') as name, UNNEST(p.asset_codes) as reference, CAST(
-  COALESCE( substring(freq FROM '[0-9]+(\?:\.[0-9]+)\?'), '0') AS NUMERIC) * 1000 AS frequency, p.mode, p.callsign as activator, u.callsign as spotter from posts p inner join items i on i.item_type='post' and i.item_id=p.id inner join users u on u.id = p.created_by_id where i.topic_id=#{SPOT_TOPIC} and p.updated_at>'#{start_time.strftime("%Y-%m-%d %H:%M:%S")}'limit 200;" ]
+    frequency_sql = <<~SQL.squish
+  CAST(
+    COALESCE(substring(posts.freq FROM '(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)'), '0')
+    AS NUMERIC
+  ) * 1000 AS frequency
+SQL
+
+spots = Post
+  .joins("INNER JOIN items ON items.item_type = 'post' AND items.item_id = posts.id")
+  .joins("INNER JOIN users ON users.id = posts.created_by_id")
+  .where(items: { topic_id: SPOT_TOPIC })
+  .where("posts.updated_at > ?", start_time)
+  .select(
+    "posts.id",
+    "posts.description AS comments",
+    "posts.referenced_time",
+    Arel.sql("rtrim(posts.site, '; ') AS name"),
+    Arel.sql("UNNEST(posts.asset_codes) AS reference"),
+    Arel.sql(frequency_sql),
+    "posts.mode",
+    "posts.callsign AS activator",
+    "users.callsign AS spotter"
+  )
+  .limit(200)
+#    spots=Post.find_by_sql [ "select p.id, p.description as comments, p.referenced_time, rtrim(p.site,'; ') as name, UNNEST(p.asset_codes) as reference, CAST( COALESCE( substring(freq FROM '[0-9]+(\?:\.[0-9]+)\?'), '0') AS NUMERIC) * 1000 AS frequency, p.mode, p.callsign as activator, u.callsign as spotter from posts p inner join items i on i.item_type='post' and i.item_id=p.id inner join users u on u.id = p.created_by_id where i.topic_id=#{SPOT_TOPIC} and p.updated_at>'#{start_time.strftime("%Y-%m-%d %H:%M:%S")}'limit 200;" ]
 
     if params[:zlota_only] then
      orig_spots=spots
