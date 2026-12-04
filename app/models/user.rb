@@ -1133,15 +1133,15 @@ class User < ActiveRecord::Base
          select * from (
            select id, log_id, callsign1, callsign2, mode, frequency, band, is_portable1,
              is_portable2, date, time, asset1_codes, asset1_classes,
-             unnest(c1.asset2_classes) as asset2_classes,
-             unnest(c1.asset2_codes) as asset2_codes
+             ARRAY[TRIM(UNNEST(c1.asset2_classes))]::varchar[] as asset2_classes,
+             ARRAY[TRIM(UNNEST(c1.asset2_codes))]::varchar[] as asset2_codes
              from contacts c1
              where c1.user1_id='#{id}'
                and not ('summit'=ANY(c1.asset1_classes))
                #{summit_clause}
                #{submitted_clause}
          ) as c2
-         where c2.asset2_classes='summit'
+         where 'summit'=ANY(c2.asset2_classes)
          order by c2.time asc; ")
 
     chaser_contacts = raw_result.map { |attributes| Contact.instantiate(attributes) }

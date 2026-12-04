@@ -54,7 +54,7 @@ class SotaLogsController < ApplicationController
         if params[:id] == "chaser"
           # no S2S in chaser logs, must be in an activation
           summit_code = nil
-          other_summit_code = contact.asset2_codes
+          other_summit_code = contact.asset2_codes.first
         elsif p = contact.find_asset2_by_type("summit")
           other_summit_code = p[:asset][:code]
         end
