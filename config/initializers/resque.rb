@@ -3,7 +3,7 @@ require "resque"
 require "resque-scheduler"
 
 # 1. Connect to your production/UAT Redis socket pool
-Resque.redis = ENV.fetch("REDIS_URL", "localhost:6379")
+Resque.redis = ENV.fetch("REDIS_URL", "127.0.0.1:6379")
 
 # 1. Force the output streams to flush instantly so messages don't get buffered or lost on process forks
 $stdout.sync = true
