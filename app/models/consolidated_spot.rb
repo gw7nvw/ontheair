@@ -79,7 +79,7 @@ class ConsolidatedSpot < ActiveRecord::Base
   def self.check_pnp2_spots(zone)
     sql = <<-SQL
       SELECT#{' '}
-        round(EXTRACT(EPOCH FROM max(updated_at))::numeric,0) as "lastUpdatedAt"
+        round(EXTRACT(EPOCH FROM updated_at)::numeric,0) as "lastUpdatedAt"
         FROM consolidated_spots
         WHERE (:zone = 'ALL' OR continent = :zone)
         ORDER BY time DESC

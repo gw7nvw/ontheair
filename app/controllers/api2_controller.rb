@@ -21,6 +21,9 @@ class Api2Controller < ApplicationController
   # API:       Returns:
   # API:         success    - true / false
   # API:         messages   - Reasons for failure (string) or ""
+  # API:      Examples:
+  # API:        curl --get "https://api.ontheair.nz/api2/users/verify?userID=ZL4TEST&APIKey=XXXX"
+  # API:             
   def pnp_users_verify
     if params[:userID] and params[:APIKey] then
       user=User.find_by(callsign: params[:userID].upcase, pin: params[:APIKey].upcase)
@@ -42,8 +45,16 @@ class Api2Controller < ApplicationController
   # API:         callsign    - callsign
   # API:         name        - first name
   # API:       Note: Does not currently include secondary callsigns
+  # API:      Examples:
+  # API:        curl --get "https://api.ontheair.nz/api2/users/index
+  #
   def pnp_users_index
-    res = User.find_by_sql [ %Q(select callsign as callsign, firstname as name from users where firstname is not null and activated = true and callsign ~ '#{VALID_CALLSIGN_REGEX}';) ]
+    pg_regex = VALID_CALLSIGN_REGEX.source.sub('\A', '^').sub('\z', '$')
+
+    res = User.where(activated: true)
+      .where.not(firstname: nil)
+      .where("callsign ~* ?", pg_regex)
+      .select("callsign AS callsign, firstname AS name")
 
     render json: res.to_json
   end
@@ -78,8 +89,8 @@ class Api2Controller < ApplicationController
   # API:           values   - [[reference1, award_class1, site_name1], [reference2... ]]
   # API:         history    - Array of spots / respots
   # API:           values   - [[spot_time, spotter_callsign, activator_callsign, spot_comment], [spot_time ...]] 
-  # API:       e.g:
-  # API:         https://ontheair.nz/api2/spots/index?max_age=20&continent=NA
+  # API:       Example:
+  # API:         https://api.ontheair.nz/api2/spots/index?max_age=20&continent=NA
   def pnp_spots_index
     zone = "ALL"
     zone = params[:continent].upcase if params[:continent]
@@ -103,6 +114,9 @@ class Api2Controller < ApplicationController
   # API:           values   - OC/NA/SA/AN/EU/AS/AF/ALL (default: ALL)
   # API:       Returns:
   # API:         lastUpdatedAt       - last spot time (integer: seconds since epoch)
+  # API:       Example:
+  # API:         https://api.ontheair.nz/api2/spots/check?continent=NA
+
   def pnp_spots_check
     zone = "ALL"
     zone = params[:continent].upcase if params[:continent]
@@ -603,6 +617,9 @@ class Api2Controller < ApplicationController
   # API:
   # API: /api2/logs/create - Upload a log (POST)
   # API:       Parameters:
+  # API:         userID  :  - login callsign (for authentication)
+  # API:         APIKey:    - login PIN or PnP APIKEY for authentication
+  # API:         file:      - log file in adif or SOTA csv2 format
   def pnp_logs_create
     if api_authenticate(params)
       res = { success: true, message: "Thanks for the data!" }
