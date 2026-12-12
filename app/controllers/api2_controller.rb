@@ -135,7 +135,7 @@ class Api2Controller < ApplicationController
   # API:                    - callsign of activator (string)
   # API:         spotterCallsign
   # API:                    - callsign of spotter (string) - defaults to current user's callsign
-  # API:         frequency  - frequency (float)
+  # API:         frequency  - frequency (float) MHz
   # API:         mode       - mode (string)
   # API:         location   - reference code(s), comma separated if multiple
   # API:                      the forward-slash '/' can be substituted with '_' if required
@@ -147,6 +147,17 @@ class Api2Controller < ApplicationController
   # API:       Returns:
   # API:         success    - true / false
   # API:         messages   - Reasons for failure (string) or ""
+  # API:       Example:
+  # API:         curl -X POST "https://api.ontheair.nz/api2/spots/create" \
+  # API:              --data-urlencode "userID=ZL4TEST" \
+  # API:              --data-urlencode "APIKey=XXXX" \
+  # API:              --data-urlencode "activatorCallsign=VK2TEST/P" \
+  # API:              --data-urlencode "spotterCallsign=VK1TEST" \
+  # API:              --data-urlencode "frequency=7.090" \
+  # API:              --data-urlencode "mode=SSB" \
+  # API:              --data-urlencode "location=VK1/AC-001" \
+  # API:              --data-urlencode "comments=calling CQ now" \
+  # API:              --data-urlencode "debug=true" 
   def pnp_spots_create
     if api_authenticate(params)
       user = User.find_by(callsign: params[:userID].upcase)
@@ -154,7 +165,7 @@ class Api2Controller < ApplicationController
       p = Post.new
       p.callsign = params[:activatorCallsign] || ""
       p.callsign = p.callsign.upcase
-      p.freq = params[:frequency].to_f/1000
+      p.freq = params[:frequency].to_f
       p.mode = params[:mode] || ""
       p.created_by_id = user.id
       p.updated_by_id = user.id
@@ -284,13 +295,27 @@ class Api2Controller < ApplicationController
   # API:       Returns:
   # API:         success    - true / false
   # API:         messages   - Reasons for failure (string) or ""
+  # API:       Example:
+  # API:         curl -X POST "http://test.ontheair.nz:3000/api2/alerts/create"   
+  # API:              --data-urlencode "userID=ZL4TEST"             
+  # API:              --data-urlencode "APIKey=XXXX"         
+  # API:              --data-urlencode "activatorCallsign=VK2TEST/P"                                
+  # API:              --data-urlencode "frequency=7.090"                 
+  # API:              --data-urlencode "mode=SSB"                 
+  # API:              --data-urlencode "location=VK1/AC-001"                 
+  # API:              --data-urlencode "comments=in 2 hours"                 
+  # API:              --data-urlencode "date=2026-12-18" 
+  # API:              --data-urlencode "time=23:55"
+  # API:              --data-urlencode "debug=true" 
+  #
   def pnp_alerts_create
-    if api_authenticate(params)
-      user = User.find_by(callsign: params[:userID].upcase)
-      res = { success: true, message: "Feature not yet supported" }
-    else
+    if !api_authenticate(params)
       puts "Authentication failed"
       res = { success: false, message: "Authentication failed!" }
+    else
+      user = User.find_by(callsign: params[:userID].upcase)
+      res = { success: true, message: "Thanks for the data!" }
+
       p = Post.new
       p.callsign = params[:activatorCallsign] || ""
       p.freq = params[:frequency].to_f
@@ -356,7 +381,14 @@ class Api2Controller < ApplicationController
   # API: ======================================================================================
   # API:
   # API: /api2/alerts/delete - Delete an alert
-  # API:       Parameters:  TODO
+  # API:       Parameters:
+  # API:         userID  :  - login callsign (for authentication)
+  # API:         APIKey:    - login PIN or PnP APIKEY for authentication
+  # API:         alertID:   - Alert ID as returned by alerts/index
+  # API:       Note: NOT YET IMPLEMENTED
+  # API:       Example:
+  # API:         curl -X DELETE "http://mail.ontheair.nz:3000/api2/alerts/delete" -d "userID=ZL4TEST&APIKey=XXXX&alertID=1234"
+  #
   def pnp_alerts_delete
     if api_authenticate(params)
       res = { success: true, message: "Feature not yet supported" }
@@ -379,6 +411,8 @@ class Api2Controller < ApplicationController
   # API:       Returns:
   # API:         siteClass           - last spot time (integer: seconds since epoch)
   # API:         lastUpdatedAt       - last spot time (integer: seconds since epoch)
+  # API:       Example:
+  # API:          https://api.ontheair.nz/api2/sites/check
   def pnp_sites_check
     # Fetch all max updated_at timestamps grouped by pnp_class in a single query
     results = Asset.find_by_sql [ %Q{
@@ -416,7 +450,10 @@ class Api2Controller < ApplicationController
   # API:         containedBy         - Array of other sites which geographically contain this site
   # API:            - values             [[ siteCode, award ], [ siteCode, award] ... ]
   # API:         equivalentTo        - Array of other sites which are geographically equivalent to this site
-  # API:            - values             [[ siteCode, award ], [ siteCode, award] ... ]
+  # API:            - values             [[ siteCode, award ], [ siteCode, award] ... ]a
+  # API:       Example:
+  # API:         https://api.ontheair.nz/api2/sites/index?siteClass=SIOTA
+  #
   def pnp_sites_index
     dxccs = [ "ZL", "VK" ]
     dxccs = [ params[:dxcc].upcase ] if params[:dxcc] and params[:dxcc]!="ALL" and params[:dxcc]!="all"
@@ -444,6 +481,9 @@ class Api2Controller < ApplicationController
   # API:         award               - site award programme
   # API:         siteDistance        - distance to site boundary or location, kilometers
   # API:         siteDirecion        - direction of site (N, NE, E, SE, S, SW, W, NW or "")
+  # API:       Example:
+  # API:         https://api.ontheair.nz/api2/sites/nearby?latitude=-45&longitude=168&limit=5
+  #
   def pnp_sites_nearby
    logger.debug "Incoming request: #{request.format}"
     lat = params[:latitude]
@@ -470,6 +510,9 @@ class Api2Controller < ApplicationController
   # API:         class               - category within site award programme
   # API:         siteDistance        - distance to site boundary or location, kilometers
   # API:         siteDirecion        - direction of site (N, NE, E, SE, S, SW, W, NW or "")
+  # API:       Example:
+  # API:         https://api.ontheair.nz/api2/sites/within?latitude=-45&longitude=168
+  #
   def pnp_sites_within
     lat = params[:latitude]
     long = params[:longitude]
@@ -494,6 +537,9 @@ class Api2Controller < ApplicationController
   # API:         dxccPrefix          - DXCC prefix used for this district
   # API:         countryID           - ISO code for this country
   # API:         continent           - 2-letter code for continent
+  # API:       Example:
+  # API:         https://api.ontheair.nz/api2/districts/index?dxcc=ZL
+  #
   def pnp_districts_index
     dxccs = [ "ZL", "VK" ]
     dxccs = [ params[:dxcc].upcase ] if params[:dxcc] and params[:dxcc]!="ALL" and params[:dxcc]!="all"
@@ -518,6 +564,9 @@ class Api2Controller < ApplicationController
   # API:         dxccPrefix          - DXCC prefix used for this district
   # API:         countryID           - ISO code for this country
   # API:         continent           - 2-letter code for continent
+  # API:       Example:
+  # API:         https://api.ontheair.nz/api2/districts/within?latitude=-45&longitude=168
+  #
   def pnp_districts_within
     lat = params[:latitude]
     long = params[:longitude]
@@ -541,6 +590,9 @@ class Api2Controller < ApplicationController
   # API:         dxccPrefix          - DXCC prefix used for this region
   # API:         countryID           - ISO code for this country
   # API:         continent           - 2-letter code for continent
+  # API:       Example:
+  # API:         https://api.ontheair.nz/api2/regions/index?dxcc=ZL
+  #
   def pnp_regions_index
     dxccs = [ "ZL", "VK" ]
     dxccs = [ params[:dxcc].upcase ] if params[:dxcc] and params[:dxcc]!="ALL" and params[:dxcc]!="all"
@@ -564,6 +616,9 @@ class Api2Controller < ApplicationController
   # API:         dxccPrefix          - DXCC prefix used for this state
   # API:         countryID           - ISO code for this country
   # API:         continent           - 2-letter code for continent
+  # API:       Example:
+  # API:         https://api.ontheair.nz/api2/states/index?dxcc=ZL
+  #
   def pnp_states_index
     dxccs = [ "ZL", "VK" ]
     dxccs = [ params[:dxcc].upcase ] if params[:dxcc] and params[:dxcc]!="ALL" and params[:dxcc]!="all"
@@ -587,6 +642,11 @@ class Api2Controller < ApplicationController
   # API:         itu_zone            - ITU zone
   # API:         cq_zone             - CQ zone
   # API:         sms_gateway         - SMS gateay phone number (if any)
+  # API:       Example:
+  # API:         https://api.ontheair.nz/api2/countries/index
+  # API:         https://api.ontheair.nz/api2/countries/index?iso_code=NZ
+  # API:         https://api.ontheair.nz/api2/countries/index?prefix=VK
+  #
   def pnp_countries_index
     if params[:iso_code]
       res = DxccPrefix.where(iso_code: params[:iso_code])
@@ -606,6 +666,9 @@ class Api2Controller < ApplicationController
   # API:       Returns:
   # API:         name                - continent name
   # API:         code                - 2-letter code for continent
+  # API:       Example:
+  # API:         https://api.ontheair.nz/api2/continents/index
+
   def pnp_continents_index
     res = Continent.all
 
