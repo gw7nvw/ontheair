@@ -557,7 +557,7 @@ class Post < ActiveRecord::Base
         creds = JSON.parse(jscreds)
         access_token = creds["access_token"]
         id_token = creds["id_token"]
-        refresh_token = creds["refresh_token"] # <- Grab the refresh token
+        refresh_token = creds["refresh_token"] 
 
         if debug
           puts "DEBUG"
@@ -610,7 +610,7 @@ class Post < ActiveRecord::Base
       ensure
         if refresh_token
           begin
-            # Pull configuration details dynamically from the gem's setup
+            # Hand-roll logout as keycloak logouts have been failing silently
             logout_url = "https://sso.sota.org.uk/auth/realms/SOTA/protocol/openid-connect/logout"
             uri = URI.parse(logout_url)
             http = Net::HTTP.new(uri.host, uri.port)

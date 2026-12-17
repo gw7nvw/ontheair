@@ -683,6 +683,8 @@ class Api2Controller < ApplicationController
   # API:         userID  :  - login callsign (for authentication)
   # API:         APIKey:    - login PIN or PnP APIKEY for authentication
   # API:         file:      - log file in adif or SOTA csv2 format
+  # API:       Example:
+  # API:         curl -F "userID=zl4test" -F "APIKey=XXXX" -F file=@zl4test.adi https://api.ontheair.nz/api2/logs/create  
   def pnp_logs_create
     if api_authenticate(params)
       res = { success: true, message: "Thanks for the data!" }

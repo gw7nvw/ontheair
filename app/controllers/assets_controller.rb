@@ -257,9 +257,11 @@ class AssetsController < ApplicationController
     else
       scope = Asset.all
     end
-
+    @minor = 'no'
+    @minor = params[:minor] if params[:minor]
     scope = scope.where(is_active: true) unless params[:active].present?
-    scope = scope.where.not(minor: true) if params[:minor].present?
+    scope = scope.where.not(minor: true) if params[:minor] and params[:minor]=='no'
+    scope = scope.where(minor: true) if params[:minor] and params[:minor]=='only'
     scope = scope.where(country: dxcc) if dxcc.present?
     scope = scope.where(asset_type: @asset_type.name) if @asset_type.name!='all'
 

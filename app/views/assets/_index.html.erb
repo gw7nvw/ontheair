@@ -80,18 +80,18 @@
       <%= collection_select( :asset_type, :name, AssetType.all.order(:display_name), :name, :display_name,{default: @asset_type}, onchange: 'page_set_layer_filter(document.getElementById("asset_type_name").value);') %>    
     </div>
 
+    <div class="erow">
+      <span title="Include minor reserves that are may not be valid for NZOnTheAir in the results. This includes reserves that are smaller than the minimum size, Queen's chain reserves, special purpose reserves, and others.">
+        <div class="rowtitle">Include minor reserves:</div>
+      </span>
+      <div class="rowtext">
+        <%= select_tag :minor, options_for_select([['No', 'no'], ['All', 'all'], ['Only', 'only']], @minor), id: 'minor' %>
+      </div>
+    </div>
+
     <div class="rowtitle">Find:</div>
     <div class="rowtext">
       <input type="text" name="searchtext" id="searchtext" value='<%=@searchtext%>'/>
-    </div>
-
-    <div class="erow">
-      <span title="Include minor reserves that are may not be valid for NZOnTheAir in the results. This includes reserves that are smaller than the minimum size, Queen's chain reserves, special purpose reserves, and others.">
-        <div class="rowtitle">Exclude minor reserves:</div>
-      </span>
-      <div class="rowtext">
-        <input id="minor" name="minor" type="checkbox" checked="checked"/>
-      </div>
     </div>
 
     <% if signed_in? and (current_user.is_admin or current_user.is_modifier) then %>
