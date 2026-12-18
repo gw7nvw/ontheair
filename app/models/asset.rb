@@ -25,6 +25,7 @@ class Asset < ApplicationRecord
   LLOTA_ASSET_URL = "https://llota.app/list/ref/"
   SIOTA_ASSET_URL = "https://www.silosontheair.com/silos/#"
   ILLW_ASSET_URL = "https://illw.net"
+  AUSPARKS_ASSET_URL = "https://ausparks.com/park.php?ref="
 
   ################################################################
   # Pre- and Post save callbacks
@@ -904,6 +905,16 @@ class Asset < ApplicationRecord
             asset[:type] = "illw lighthouse"
             asset[:title] = "ILLW"
             asset[:pnp_class] = "ILLW"
+          elsif (thecode = code.match(AUSPARKS_REGEX))
+            # AUSP
+            logger.debug "AUSP"
+            asset[:name] = code
+            asset[:url] = AUSPARKS_ASSET_URL + thecode.to_s
+            asset[:external] = true
+            asset[:code] = thecode.to_s
+            asset[:type] = "ausparks park"
+            asset[:title] = "AUSPARKS"
+            asset[:pnp_class] = "AUSP"
           end
           assets.push(asset) if asset[:code]
           # if code provided

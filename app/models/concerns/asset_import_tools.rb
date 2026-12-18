@@ -5,6 +5,83 @@
 module AssetImportTools
   extend ActiveSupport::Concern
 
+  def Asset.import_ausparks(update = false, redraw=false,  silent = false, resume_at = nil)
+    require "csv"
+    read_count = 0
+    new_count=0
+    updated_count=0
+    deleted_count=0
+    need_resume = true if resume_at != nil
+
+    dxcc_len=2
+    dxcc='AUS'
+    url = "https://ausparks.com/parks.php?q=&state=&category=&status=&activation=&download=csv"
+    data = fetch_external_url(url).sub(/\A\xEF\xBB\xBF/, '')
+    fields = data.parse_csv
+    values = CSV(data).read
+    rowcount = 0
+    values.each do |s|
+      rowcount+=1
+      if rowcount!=1
+        new = false
+        need_resume = false if need_resume and resume_at == properties["reference_code"]
+         next if need_resume
+
+        code = s[fields.index("reference_code")]
+        if code[0..dxcc_len]==dxcc
+          read_count+=1
+          a=Asset.find_by(code: code)
+          if !a then
+            a=Asset.new
+            puts "NEW AUSPARK #{code}"
+            new = true
+            new_count+=1
+            a.code = code
+            a.safecode = a.get_safecode
+            a.url = "assets/" + a.get_safecode
+            a.asset_type="ausparks park"
+          end
+          if new == true or update == true or a.boundary == nil then
+            a.name=s[fields.index("name")]
+            a.location="POINT (#{s[fields.index("longitude")]} #{s[fields.index("latitude")]})" if new or redraw or a.location == nil
+            a.valid_from = Time.new("2027-01-01T00:00:00Z") # change to .30.days.ago
+            old_is_active = a.is_active
+            a.is_active = false #s[fields.index("status")]=='Active'
+            a.valid_to = Time.now if a.is_active==false and old_is_active!=false
+            puts a.code
+            loc_change = a.changed.include?("location")
+            if a.changed?
+              updated_count+=1 if !new
+              if a.save then
+#                AdminTask.create(task_type: "new", affected_id: a.code, affected_table: "asset", affected_url: a.url, description: "New AUSPARKS site") if new
+#                AdminTask.create(task_type: "update", affected_id: a.code, affected_table: "asset", affected_url: a.url, description: "Updated AUSPARKS site #{changed}") if !new
+              else
+                AdminTask.create(task_type: "error", affected_id: a.code, affected_table: "asset", description: "Failed to create new AUSPARKS site: #{a.to_json}")
+              end
+            end
+            a.reload
+
+            if loc_change
+              a.boundary = nil
+              a.boundary_simplified = nil
+              a.boundary_quite_simplified = nil
+              a.boundary_very_simplified = nil
+              a.area = nil
+              a.az_boundary = nil
+              a.az_area = nil
+              result = a.find_vk_capad_park(silent)
+              a.reload
+              result2 = a.find_vk_state_park(silent) if !a.boundary
+              AdminTask.create(task_type: "action", affected_id: a.code, affected_table: "asset", affected_url: a.url, action_url: (a.url||"")+"/map_associate", description: "Could not auto-assign boundary, none found") if !a.boundary
+            end
+          end
+        end
+      end
+    end
+    AdminTask.create(task_type: "report", affected_table: "asset", description: "Updated #{dxcc} AUSPARKS parks. Read: #{read_count}, New: #{new_count}, Updated: #{updated_count}, Deleted: #{deleted_count}")
+  end
+
+
   def Asset.import_illw(dxccs = [ "AU", "NZ" ], update = false)
     read_count = 0
     new_count=0
