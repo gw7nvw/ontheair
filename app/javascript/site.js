@@ -437,6 +437,7 @@ function site_polygon_style_function(feature, resoluton) {
   if(feature.get('asset_type')=="sanpcpa park")  return site_pota_style;
   if(feature.get('asset_type')=="krmnpa park")  return site_wwff_style;
   if(feature.get('asset_type')=="wwff park")  return site_wwff_style;
+  if(feature.get('asset_type')=="ausparks park")  return site_ausparks_style;
 }
 
 function site_docland_style_function(feature, resoluton) {
@@ -462,6 +463,7 @@ function site_points_style_function(feature, resoluton) {
   if(feature.get('asset_type')=="park")  return site_park_point_style;
   if(feature.get('asset_type')=="pota park")  return site_pota_point_style;
   if(feature.get('asset_type')=="wwff park")  return site_wwff_point_style;
+  if(feature.get('asset_type')=="ausparks park")  return site_ausparks_point_style;
   if(feature.get('asset_type')=="sanpcpa park")  return site_pota_point_style;
   if(feature.get('asset_type')=="krmnpa park")  return site_wwff_point_style;
 }
@@ -587,6 +589,7 @@ function site_init_styles() {
   site_park_point_style=map_create_style("x", 6, "#99ff99", "#009900", 1);
   site_pota_point_style=map_create_style("x", 6, "#339933", "#003300", 1);
   site_wwff_point_style=map_create_style("x", 6, "#003300", "#009900", 1);
+  site_ausparks_point_style=map_create_style("x", 6, "#ffcc00", "#004400", 1);
   site_island_point_style=map_create_style("triangle", 4, "#ff8c00", "#ff8c00", 1);
   site_lake_point_style=map_create_style("x", 6, "#3366ff", "#3366ff", 1);
   site_public_lake_point_style=map_create_style("x", 6, "#0000cc", "#0000cc", 1);
@@ -607,6 +610,7 @@ function site_init_styles() {
   site_green_polygon=map_create_style("", null, 'rgba(0,256,0,0.6)', "#008800", 2);
   site_pota_style=map_create_style('',0, 'rgba(128,0,128,0.2)', "#900090", 2);
   site_wwff_style=map_create_style('',0, 'rgba(150,30,150,0.2)', "#901090", 2);
+  site_ausparks_style=map_create_style('',0, 'rgba(180,120,0,0.2)', "#ffcc00", 2);
   site_docland_styles[1]=map_create_style('',0, 'rgba(0,128,0,0.2)', "#005500", 2);
   site_docland_styles[2]=map_create_style('',0, 'rgba(128,255,128,0.2)', "#20a020", 1);
 

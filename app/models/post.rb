@@ -213,6 +213,7 @@ class Post < ActiveRecord::Base
     user = User.find_by(callsign: callsign.upcase) if callsign
     if user && (user.logs_pota == false) then newcodes = newcodes.reject { |code| Asset.get_asset_type_from_code(code) == "pota park" } end
     if user && (user.logs_wwff == false) then newcodes = newcodes.reject { |code| Asset.get_asset_type_from_code(code) == "wwff park" } end
+    if user && (user.logs_ausparks == false) then newcodes = newcodes.reject { |code| Asset.get_asset_type_from_code(code) == "ausparks park" } end
 
     # check we heven't deleted the original spotted codes
     newcodes = (newcodes + asset_codes).uniq

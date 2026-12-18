@@ -46,7 +46,7 @@ module AssetImportTools
             a.location="POINT (#{s[fields.index("longitude")]} #{s[fields.index("latitude")]})" if new or redraw or a.location == nil
             a.valid_from = Time.new("2027-01-01T00:00:00Z") # change to .30.days.ago
             old_is_active = a.is_active
-            a.is_active = false #s[fields.index("status")]=='Active'
+            a.is_active = s[fields.index("status")]=='Active'
             a.valid_to = Time.now if a.is_active==false and old_is_active!=false
             puts a.code
             loc_change = a.changed.include?("location")

@@ -20,7 +20,7 @@ CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public;
 -- Name: pg_stat_statements; Type: EXTENSION; Schema: -; Owner: -
 --
 
--- CREATE EXTENSION IF NOT EXISTS pg_stat_statements WITH SCHEMA public;
+CREATE EXTENSION IF NOT EXISTS pg_stat_statements WITH SCHEMA public;
 
 
 --
@@ -2458,7 +2458,8 @@ CREATE TABLE public.users (
     pnp_status character varying(255),
     push_active boolean,
     location public.geometry(Point,4326),
-    is_machine boolean
+    is_machine boolean,
+    logs_ausparks boolean
 );
 
 
@@ -4146,6 +4147,7 @@ CREATE UNIQUE INDEX unique_schema_migrations ON public.schema_migrations USING b
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261218021711'),
 ('20261130234150'),
 ('20261116012036'),
 ('20261116011247'),
