@@ -249,9 +249,10 @@ class AssetsController < ApplicationController
     return head :bad_request unless @asset_type
 
     @searchtext = safe_param(params[:searchtext] || "")
+    @district = safe_param(params[:district] || "")
 
     #We must either have a type or search text
-    if @asset_type.name=='all' and @searchtext.blank?
+    if @asset_type.name=='all' and @searchtext.blank? and @district.blank?
       flash[:success]="Enter at least one search criterium to search"
       scope = Asset.none
     else
@@ -264,6 +265,7 @@ class AssetsController < ApplicationController
     scope = scope.where(minor: true) if params[:minor] and params[:minor]=='only'
     scope = scope.where(country: dxcc) if dxcc.present?
     scope = scope.where(asset_type: @asset_type.name) if @asset_type.name!='all'
+    scope = scope.and(Asset.where(district: @district)).or(Asset.where(region: @district)).or(Asset.where(state: @district)) if @district.present?
 
 
     unless @limit

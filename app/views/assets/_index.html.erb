@@ -75,6 +75,11 @@
       <%= collection_select(:dxcc, :prefix, DxccPrefix.where(is_active: true).order(:name), :prefix, :code_name,{selected: dxcc}) %>
     </div>
 
+    <div class="rowtitle" title="Enter the full code for a district, shire, region or state. You can find the codes in the relevant list under places.">District:</div>
+    <div class="rowtext">
+      <input type="text" name="district" id="district" value='<%=@district%>'/>
+    </div>
+
     <div class="rowtitle">Type:</div>
     <div class="rowtext">
       <%= collection_select( :asset_type, :name, AssetType.all.order(:display_name), :name, :display_name,{default: @asset_type}, onchange: 'page_set_layer_filter(document.getElementById("asset_type_name").value);') %>    
