@@ -38,7 +38,7 @@ class ProtectedArea < ActiveRecord::Base
         conn.execute("TRUNCATE TABLE protected_areas RESTART IDENTITY")
       end
     end
-    system("ogr2ogr -f PostgreSQL 'PG:host=localhost dbname=zl_gis user=ontheair password=#{Rails.application.credentials.dig(:production, :database, :password)}' -nlt multipolygon -nln protected_areas -t_srs 'EPSG:4326' #{filename}")
+    system("ogr2ogr", "-f", "PostgreSQL", "'PG:host=localhost dbname=zl_gis user=ontheair password=#{Rails.application.credentials.dig(:production, :database, :password)}'", "-nlt", "multipolygon", "-nln", "protected_areas", "-t_srs", "'EPSG:4326'", "#{filename}")
     ds = DataSource.find_by(name: "ZL protected areas")
     ds.update_column(:last_update, Time.now)
   end

@@ -42,9 +42,33 @@ TEMP_DIR="/tmp"
     database = db_config[:database]
     password = db_config[:password]
 
-    # 3. Shell out to initialize the table structure safely
-    cmd = "raster2pgsql -F -p -s 4326 -t 100x100 #{local_file_path} public.australia_dem | psql -h #{host} -U #{user} -d #{database}"
-    system({ "PGPASSWORD" => password }, cmd)
+    raster_cmd = [
+        "raster2pgsql",
+        "-F",
+        "-p",
+        "-s", "4326",
+        "-t", "100x100",
+        local_file_path.to_s,
+        "public.australia_dem"
+    ]
+
+    psql_cmd = [
+        { "PGPASSWORD" => password }, # Env hash goes as the first element of the command array
+        "psql",
+        "-h", host.to_s,
+        "-U", user.to_s,
+        "-d", database.to_s
+    ]
+
+    # Runs raster2pgsql | psql directly without /bin/sh, redirecting stdout/stderr to /dev/null
+    statuses = Open3.pipeline(raster_cmd, psql_cmd, out: File::NULL, err: File::NULL)
+
+    # Check that BOTH commands succeeded (exit code 0)
+    success = statuses.all?(&:success?)
+
+#    # 3. Shell out to initialize the table structure safely
+#    cmd = "raster2pgsql -F -p -s 4326 -t 100x100 #{local_file_path} public.australia_dem | psql -h #{host} -U #{user} -d #{database}"
+#    system({ "PGPASSWORD" => password }, cmd)
 
     delete_temp_file(lat, long)
 
@@ -88,26 +112,49 @@ TEMP_DIR="/tmp"
 
   # Invokes raster2pgsql using the database configuration matching the current Rails environment
   def load_to_postgis(lat, long)
-      filename = build_filename(lat, long)
-      local_file_path = File.join(TEMP_DIR, filename)
+    require "open3"
 
-      db_config = self.connection_db_config.configuration_hash
-      host     = db_config[:host] || "localhost"
-      user     = db_config[:username]
-      database = db_config[:database]
-      password = db_config[:password]
+    filename = build_filename(lat, long)
+    local_file_path = File.join(TEMP_DIR, filename)
 
-      # -s 4326: WGS84, -a: Append mode, -M: Vacuum stats, -t 100x100: Tile size
-      cmd = "raster2pgsql -F -s 4326 -a -M -t 100x100 #{local_file_path} australia_dem | psql -h #{host} -U #{user} -d #{database} > /dev/null 2>&1"
+    db_config = self.connection_db_config.configuration_hash
+    host     = db_config[:host] || "localhost"
+    user     = db_config[:username]
+    database = db_config[:database]
+    password = db_config[:password]
 
-      system({ "PGPASSWORD" => password }, cmd)
+    # -s 4326: WGS84, -a: Append mode, -M: Vacuum stats, -t 100x100: Tile size
+    raster_cmd = [
+        "raster2pgsql",
+        "-F",
+        "-s", "4326",
+        "-a",
+        "-M",
+        "-t", "100x100",
+        local_file_path.to_s,
+        "australia_dem"
+    ]
+
+    psql_cmd = [
+        { "PGPASSWORD" => password }, # Env hash goes as the first element of the command array
+        "psql",
+        "-h", host.to_s,
+        "-U", user.to_s,
+        "-d", database.to_s
+    ]
+      
+    # Runs raster2pgsql | psql directly without /bin/sh, redirecting stdout/stderr to /dev/null
+    statuses = Open3.pipeline(raster_cmd, psql_cmd, out: File::NULL, err: File::NULL)
+
+    # Check that BOTH commands succeeded (exit code 0)
+    success = statuses.all?(&:success?)
   end
 
   def delete_temp_file(lat, long)
       filename = build_filename(lat, long)
       local_file_path = File.join(TEMP_DIR, filename)
-      cmd = "rm #{local_file_path}"
-      system(cmd)
+      cmd = "rm", "#{local_file_path}"
+      system(*cmd)
   end
 
   # Removes the loaded rows for a specific file and executes a safe concurrent VACUUM

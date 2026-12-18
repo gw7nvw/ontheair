@@ -163,6 +163,7 @@ sql = <<-SQL
            'WWFFID', f.code_array[array_position(f.spot_type_array, 'WWFF')],
            'ParkID', f.code_array[array_position(f.spot_type_array, 'WWFF')],
            'POTAID', f.code_array[array_position(f.spot_type_array, 'POTA')],
+           'AUSPID', f.code_array[array_position(f.spot_type_array, 'AUSP')],
            'SOTAID', f.code_array[array_position(f.spot_type_array, 'SOTA')],
            'ZLOTAID', f.code_array[array_position(f.spot_type_array, 'ZLOTA')],
            'LLOTAID', f.code_array[array_position(f.spot_type_array, 'LLOTA')],
