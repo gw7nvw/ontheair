@@ -114,13 +114,8 @@ class AssetsController < ApplicationController
 
       if @asset then
         if add then
-          a2 = Asset.new
-          a2.boundary = params[:boundary]
-          wkb = a2.boundary.as_binary
           sql = ActiveRecord::Base.sanitize_sql_array([
-            "ST_AsBinary(ST_Multi(ST_Union(boundary, ST_GeomFromWKB(?, ?))))",
-            wkb,
-            4326
+            "ST_AsBinary(ST_Multi(ST_Union(boundary, ST_GeomFromText(?, 4326))))", params[:boundary]
           ])
 
           @asset.boundary = Asset.where(id: @asset.id).pick(Arel.sql(sql))
