@@ -19,61 +19,64 @@ module AssetImportTools
     data = fetch_external_url(url).sub(/\A\xEF\xBB\xBF/, '')
     fields = data.parse_csv
     values = CSV(data).read
-    rowcount = 0
+    values = values[1..-1]  #strip header
+    values = values.sort_by {|s| s[fields.index("reference_code")]} # sort
+    row_count = 0
     values.each do |s|
-      rowcount+=1
-      if rowcount!=1
-        new = false
-        need_resume = false if need_resume and resume_at == properties["reference_code"]
-         next if need_resume
+      row_count+=1
+      new = false
+      need_resume = false if need_resume and resume_at == properties["reference_code"]
+      next if need_resume
 
-        code = s[fields.index("reference_code")]
-        if code[0..dxcc_len]==dxcc
-          read_count+=1
-          a=Asset.find_by(code: code)
-          if !a then
-            a=Asset.new
-            puts "NEW AUSPARK #{code}"
-            new = true
-            new_count+=1
-            a.code = code
-            a.safecode = a.get_safecode
-            a.url = "assets/" + a.get_safecode
-            a.asset_type="ausparks park"
+      code = s[fields.index("reference_code")]
+      puts "CODE: #{code} ITEM: #{row_count}"
+      if code[0..dxcc_len]==dxcc
+        read_count+=1
+        a=Asset.find_by(code: code)
+        if !a then
+          a=Asset.new
+          puts "NEW AUSPARK #{code}"
+          new = true
+          new_count+=1
+          a.code = code
+          a.safecode = a.get_safecode
+          a.url = "assets/" + a.get_safecode
+          a.asset_type="ausparks park"
+          a.country = 'VK' #force de to offshore stuff
+        end
+        if new == true or update == true or a.boundary == nil then
+          a.name=s[fields.index("name")]
+          a.location="POINT (#{s[fields.index("longitude")]} #{s[fields.index("latitude")]})" if new or redraw or a.location == nil
+          a.valid_from = Time.new("2027-01-01T00:00:00Z") # change to .30.days.ago
+          old_is_active = a.is_active
+          a.is_active = s[fields.index("status")]=='Active'
+          a.valid_to = Time.now if a.is_active==false and old_is_active!=false
+          puts "UPDATE REQD: #{a.code}"
+          loc_change = a.changed.include?("location") || a.boundary == nil
+          if a.changed?
+            updated_count+=1 if !new
+            if a.save then
+#               AdminTask.create(task_type: "new", affected_id: a.code, affected_table: "asset", affected_url: a.url, description: "New AUSPARKS site") if new
+#               AdminTask.create(task_type: "update", affected_id: a.code, affected_table: "asset", affected_url: a.url, description: "Updated AUSPARKS site #{changed}") if !new
+            else
+              AdminTask.create(task_type: "error", affected_id: a.code, affected_table: "asset", description: "Failed to create new AUSPARKS site: #{a.to_json}")
+            end
           end
-          if new == true or update == true or a.boundary == nil then
-            a.name=s[fields.index("name")]
-            a.location="POINT (#{s[fields.index("longitude")]} #{s[fields.index("latitude")]})" if new or redraw or a.location == nil
-            a.valid_from = Time.new("2027-01-01T00:00:00Z") # change to .30.days.ago
-            old_is_active = a.is_active
-            a.is_active = s[fields.index("status")]=='Active'
-            a.valid_to = Time.now if a.is_active==false and old_is_active!=false
-            puts a.code
-            loc_change = a.changed.include?("location")
-            if a.changed?
-              updated_count+=1 if !new
-              if a.save then
-#                AdminTask.create(task_type: "new", affected_id: a.code, affected_table: "asset", affected_url: a.url, description: "New AUSPARKS site") if new
-#                AdminTask.create(task_type: "update", affected_id: a.code, affected_table: "asset", affected_url: a.url, description: "Updated AUSPARKS site #{changed}") if !new
-              else
-                AdminTask.create(task_type: "error", affected_id: a.code, affected_table: "asset", description: "Failed to create new AUSPARKS site: #{a.to_json}")
-              end
-            end
-            a.reload
+          a.reload
 
-            if loc_change
-              a.boundary = nil
-              a.boundary_simplified = nil
-              a.boundary_quite_simplified = nil
-              a.boundary_very_simplified = nil
-              a.area = nil
-              a.az_boundary = nil
-              a.az_area = nil
-              result = a.find_vk_capad_park(silent)
-              a.reload
-              result2 = a.find_vk_state_park(silent) if !a.boundary
-              AdminTask.create(task_type: "action", affected_id: a.code, affected_table: "asset", affected_url: a.url, action_url: (a.url||"")+"/map_associate", description: "Could not auto-assign boundary, none found") if !a.boundary
-            end
+          if loc_change
+            puts "Location changed or nil"
+            a.boundary = nil
+            a.boundary_simplified = nil
+            a.boundary_quite_simplified = nil
+            a.boundary_very_simplified = nil
+            a.area = nil
+            a.az_boundary = nil
+            a.az_area = nil
+            result = a.find_vk_capad_park(silent)
+            a.reload
+            result2 = a.find_vk_state_park(silent) if !a.boundary
+            AdminTask.create(task_type: "action", affected_id: a.code, affected_table: "asset", affected_url: a.url, action_url: (a.url||"")+"/map_associate", description: "Could not auto-assign boundary, none found") if !a.boundary
           end
         end
       end
@@ -1357,7 +1360,22 @@ module AssetImportTools
      cs = Capad.find_by_sql [ %q{select distinct "wkb_geometry", "pa_id", "pa_pid", "name", "capad_type", "type_abbr", "iucn", "nrs_pa", "nrs_mpa", "gaz_area", "gis_area", "gaz_date", "latest_gaz", "state", "authority", "datasource", "governance", "comments", "environ", "overlap", "mgt_plan", "res_number", "zone_type", "epbc", "longitude", "latitude", "pa_system", "shape_leng", "shape_area" from capad where st_within ( st_geomfromtext('}+self.location.to_s+%q{', 4326), wkb_geometry);} ]
      if cs and cs.count>0 then
        puts "Found #{cs.count} location matches"
-       cs = Capad.find_by_sql [ %q{select "objectid", ST_Buffer(ST_Simplify("wkb_geometry",0.0002),0) as "wkb_geometry", "pa_id", "pa_pid", "name", "capad_type", "type_abbr", "iucn", "nrs_pa", "nrs_mpa", "gaz_area", "gis_area", "gaz_date", "latest_gaz", "state", "authority", "datasource", "governance", "comments", "environ", "overlap", "mgt_plan", "res_number", "zone_type", "epbc", "longitude", "latitude", "pa_system", "shape_leng", "shape_area" from capad where st_within ( st_geomfromtext('}+self.location.to_s+%q{', 4326), wkb_geometry);} ]
+       cs = Capad.find_by_sql [
+         %q{
+           SELECT DISTINCT ON ("name", "pa_id", "shape_area")
+             "objectid",
+             ST_Buffer(ST_Simplify("wkb_geometry", 0.0002), 0) AS "wkb_geometry",
+             "pa_id", "pa_pid", "name", "capad_type", "type_abbr", "iucn", "nrs_pa",
+             "nrs_mpa", "gaz_area", "gis_area", "gaz_date", "latest_gaz", "state",
+             "authority", "datasource", "governance", "comments", "environ", "overlap",
+             "mgt_plan", "res_number", "zone_type", "epbc", "longitude", "latitude",
+             "pa_system", "shape_leng", "shape_area"
+           FROM capad
+           WHERE ST_Within(ST_GeomFromText(?, 4326), wkb_geometry)
+           ORDER BY "name", "pa_id", "shape_area", "latest_gaz" DESC NULLS LAST, "ogc_fid"
+         },
+         self.location.to_s
+       ]
        found = false
        cs.each do |c|
          c_shortname = capad_expand_abbreviations(c.name+" "+c.capad_type)
