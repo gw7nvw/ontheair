@@ -159,34 +159,37 @@ class ApiController < ApplicationController
     SQL
 
     spots = Post
-    .joins("INNER JOIN items ON items.item_type = 'post' AND items.item_id = posts.id")
-    .joins("INNER JOIN users ON users.id = posts.created_by_id")
-    .where(items: { topic_id: SPOT_TOPIC })
-    .where("posts.updated_at > ?", start_time)
-    .select(
-      "posts.id",
-      "posts.description AS comments",
-      "posts.referenced_time",
-      Arel.sql("rtrim(posts.site, '; ') AS name"),
-      Arel.sql("UNNEST(posts.asset_codes) AS reference"),
-      Arel.sql(frequency_sql),
-      "posts.mode",
-      "posts.callsign AS activator",
-      "users.callsign AS spotter"
-    )
-    .limit(200)
+      .joins("INNER JOIN items ON items.item_type = 'post' AND items.item_id = posts.id")
+      .joins("INNER JOIN users ON users.id = posts.created_by_id")
+      .joins("CROSS JOIN LATERAL UNNEST(posts.asset_codes) AS unnested(reference)")
+      .where(items: { topic_id: SPOT_TOPIC })
+      .where("posts.updated_at > ?", start_time)
+      .select(
+        "posts.id",
+        "posts.description AS comments",
+        "posts.referenced_time",
+        Arel.sql("rtrim(posts.site, '; ') AS name"),
+        "unnested.reference",
+        Arel.sql(frequency_sql),
+        "posts.mode",
+        "posts.callsign AS activator",
+        "users.callsign AS spotter"
+      )
+      .order("posts.updated_at DESC")
+      .limit(200)
 
     if params[:zlota_only] then
-     orig_spots=spots
-     spots=[]
-     orig_spots.each do |spot|
-       a=Asset.find_by(code: spot[:reference])
-       if a and a.type.is_zlota then
-         spots+=[ spot ]
-       end
-     end
-
+      spots = spots
+        .joins("INNER JOIN assets ON assets.code = unnested.reference")
+        .joins("INNER JOIN asset_types ON asset_types.name = assets.asset_type")
+        .where(asset_types: { is_zlota: true })
+    elsif params[:aus_only] then
+      spots = spots
+        .joins("INNER JOIN assets ON assets.code = unnested.reference")
+        .joins("INNER JOIN asset_types ON asset_types.name = assets.asset_type")
+        .where(asset_types: { is_aus: true })
     end
+
     respond_to do |format|
       format.js { render json: spots }
       format.json { render json: spots }

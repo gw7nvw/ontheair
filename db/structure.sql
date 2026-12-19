@@ -402,7 +402,8 @@ CREATE TABLE public.asset_types (
     use_within_sight boolean,
     like_pattern character varying(255),
     allow_multi boolean,
-    remote_index_field character varying
+    remote_index_field character varying,
+    is_aus boolean
 );
 
 
@@ -4147,6 +4148,7 @@ CREATE UNIQUE INDEX unique_schema_migrations ON public.schema_migrations USING b
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261219220349'),
 ('20261218021711'),
 ('20261130234150'),
 ('20261116012036'),
