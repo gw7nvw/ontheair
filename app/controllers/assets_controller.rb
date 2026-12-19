@@ -91,6 +91,8 @@ class AssetsController < ApplicationController
           this_item=item.first
           @item.boundary = this_item.public_send(datasource.geom_column)
           @item.name = this_item.public_send(datasource.name_column)
+          @item.a_type = ""
+          @item.a_type = this_item.capad_type if source=='CAPAD'
           @item.geom_id = this_item.public_send(datasource.index_column)
           @item.geom_source = datasource.name
         end
