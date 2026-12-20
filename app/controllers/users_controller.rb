@@ -409,7 +409,7 @@ class UsersController < ApplicationController
   private
 
   def user_params
-    params.require(:user).permit(:callsign, :firstname, :lastname, :email, :timezone, :home_qth, :pin, :acctnumber, :logs_pota, :logs_wwff, :logs_ausparks, :push_app_token, :push_user_token, :push_include_comments, :push_include_map, :location, :x, :y)
+    params.require(:user).permit(:callsign, :firstname, :lastname, :email, :timezone, :home_qth, :pin, :acctnumber,:logs_sota,  :logs_pota, :logs_wwff, :logs_ausparks, :push_app_token, :push_user_token, :push_include_comments, :push_include_map, :location, :x, :y)
   end
 
   def user_database_params

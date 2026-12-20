@@ -180,6 +180,9 @@
       <span title="All activations falling in a AUSParks park will have the AUSPArks identifier added to them. By selcting this option you commit to submit logs to AUSParks for all activations that fall in parks. "><%= "Also publish my SPOTs on AUSParks when in a park" %></span><br/>
       <%= f.check_box :logs_ausparks%><br/><br/>
 
+      <span title="All spots including a SOTA reference will be forwarded to SOTAWatch. By selcting this option you commit to submit logs to SOTA, and MUST have registered the same phone number at ontheair and SOTAwatch."><%= "Also publish my SPOTs on SOTAWatch when on a summit*" %></span><br/>
+      <%= f.check_box :logs_sota%><br/><br/>
+      <p><i>* SOTA spot forwarding uses your mobile number for authentication. For this to work you must have registered the same mobile number at ontheair and SOTAwatch</i></p>
       <div class="erow">
         <div class="hrline">
           <hr noshade size="4">

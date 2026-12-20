@@ -2460,7 +2460,8 @@ CREATE TABLE public.users (
     push_active boolean,
     location public.geometry(Point,4326),
     is_machine boolean,
-    logs_ausparks boolean
+    logs_ausparks boolean,
+    logs_sota boolean DEFAULT true
 );
 
 
@@ -4148,6 +4149,7 @@ CREATE UNIQUE INDEX unique_schema_migrations ON public.schema_migrations USING b
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261220000803'),
 ('20261219220349'),
 ('20261218021711'),
 ('20261130234150'),

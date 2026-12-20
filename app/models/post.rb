@@ -600,8 +600,35 @@ class Post < ActiveRecord::Base
             messages = "Failed to contact SOTA server"
             PushoverService.send_admin_alert("Send spot to SOTA failed with: #{e.message}. Notify Andy MM0LLD if this persists.")
           else
-            messages = "Sent spot to SOTA; "
+            if res.code!="200" then
+              res_h = JSON.parse(res.body)
+              messages = "Sending spot to SOTA failed. Error: #{res_h['error']}, Description: #{res_h['error-description']} (#{res.code})"
+              u = User.find_by(acctnumber: from)
+              if u
+                message_html = "Ontheair failed to forward your spot to SOTAWatch.  This is usually because of invalid parameter values in the spot, or because your registered phone number at ontheair does not match your registered phone number at SOTAWatch.<br/>
+                Your phone number at ontheair: #{from}<br/>
+                Spot sent: #{callsign + " " + region + " " + subcode + " " + freq + " " + mode + " " + description}<br/>
+                Error received from SOTAWatch: Error: #{res_h['error']}, Description: #{res_h['error-description']} (#{res.code})<br/>
+                <br/>
+                If this issue continues, please either<br/>
+                - Correct your phone number at ontheair.nz<br/>
+                - Correct your phone number at SOTAWatch (email andy.gm4lld@gmail.com to change your SMS number)<br/>
+                - Disable SOTA SMS forwarding in your profile at ontheair.nz<br/>
+                - or Email me back for assistance"
+                SpotMailer.alert(
+                  u.email,
+                  "SOTA Spotting error (ontheair)",
+                  message_html,
+                  message_html.gsub("<br/>","\n"),
+                  nil
+                ).deliver_now
+              end
+              result = false
+            else
+              messages = "Sent spot to SOTA; "
+            end
             puts "DEBUG: SOTA response"
+            puts res.to_json
           end
         else
           puts "Invalid SOTA code: " + a_code
@@ -647,7 +674,7 @@ class Post < ActiveRecord::Base
       messages = "Not a SOTA asset: " + a_code + "; "
       result = false
     end
-    { result: result, messages: messages }
+    { result: result, messages: messages, response: res }
   end
 
   def Post.send_to_pnp(debug, ac, callsign, freq, mode, description, topic, idate, itime, tzname, updated_by_name)
