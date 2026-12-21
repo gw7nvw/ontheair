@@ -70,6 +70,12 @@ do_import_protected_areas:
   args:
   description: Runs the perform method in UpdateProtectedArea  monthly
 
+do_import_ausparks:
+  cron: "10 15 1 * *"
+  class: UpdateAusparks
+  args:
+  description: Runs the perform method in UpdateAusparks  monthly
+
 do_import_nzgdb:
   cron: "30 14 1 1 *"
   class: UpdateNzgdb
