@@ -54,6 +54,10 @@ class ExternalSpot < ApplicationRecord
     ActiveRecord::Base.connection.execute("delete from external_spots where time < '#{oneweekago}'")
   end
 
+  def self.fetch_ausp
+    fetch_ausp_html
+  end
+
   def self.fetch
     all_spots = []
 
@@ -81,10 +85,16 @@ class ExternalSpot < ApplicationRecord
     spots = fetch_wwff
     all_spots.concat(normalize_wwff_spots(spots))
 
-    puts "HERE"
     spots_string = fetch_hema
     all_spots.concat(normalize_hema_spots(spots_string))
 
+    #Temporary scrape of ausparks until they get an API
+    if Time.now>="2026-12-31"
+      spots_string = fetch_ausp_html
+      all_spots.concat(normalize_ausp_html(spots_string))
+    end
+
+    puts all_spots.to_json
     # 4. Guard against empty runs (e.g. if all APIs time out)
     return if all_spots.empty?
 
@@ -113,7 +123,41 @@ class ExternalSpot < ApplicationRecord
     end
   end
 end
-  private
+
+private
+
+  def get_table(body, id)
+    this_table=nil
+    tables=body.split("<table")
+    this_table = tables[id] if tables and tables.count>=id
+    this_table=this_table.split("</table>")[0] if this_table
+    this_table
+  end
+
+  def get_row(body, number)
+    rows=body.split("<tr>") if body
+    row=rows[number] if rows
+    row=row.split("</tr>")[0] if row
+  end
+
+  def get_col(body, number)
+    rows=body.split(/<td(?:.*?)>/) if  body
+    row=rows[number] if rows
+    row=row.split("</td>")[0] if row
+  end
+
+  def get_table_count(body)
+    body.scan("<table").length if body
+  end
+  def get_row_count(body)
+    body.scan("<tr").length if body
+  end
+  def get_col_count(body)
+    body.scan("<td").length if body
+  end
+  def get_clean_text(body)
+    body.gsub(/<[^>]*>/, "").gsub(/\r/, "").gsub(/\n/, "").gsub("&nbsp;", "").strip if body
+  end
 
   def normalize_hema_spots(raw_text_stream)
   # 1. Split rows by '=', ignoring the header/timestamp line if it doesn't contain a spot
@@ -266,6 +310,69 @@ def normalize_sota_spots(raw_spots)
     }
   end
 end
+
+def fetch_ausp_html
+  spots=[]
+  raw_response=""
+  begin
+    Timeout.timeout(10) do
+      url = "https://ausparks.com/spot-history.php"
+      raw_response = fetch_external_url(url)
+    rescue
+      puts "ERROR: AUSP Timeout"
+    else
+    end
+  rescue
+    puts "ERROR: AUSP Error"
+  else
+  end
+  raw_response
+end
+
+def normalize_ausp_html(raw_response)
+  spots = []
+  #begin
+    spot_table=get_table(raw_response,1)
+    row_count=get_row_count(spot_table)
+    count=2
+    while count<row_count do
+      row=get_row(spot_table, count)
+      s_date = get_clean_text(get_col(row,1))
+      s_time = get_clean_text(get_col(row,2))
+      s_activator = get_clean_text(get_col(row,3))
+      s_freq = get_clean_text(get_col(row,4))
+      s_mode = get_clean_text(get_col(row,5))
+      s_reference = get_clean_text(get_col(row,6))
+      s_name = get_clean_text(get_col(row,7))
+      s_spotter = get_clean_text(get_col(row,8))
+      s_comments = get_clean_text(get_col(row,9))
+      s_status = get_clean_text(get_col(row, 10))
+      if Time.zone.parse(s_date+"T"+s_time+"Z").utc>=2.hours.ago
+        spots << {
+          source_api:        "AUSP",
+          source_id:         s_date+s_time+s_activator+s_spotter,
+          time:              Time.zone.parse(s_date+"T"+s_time+"Z").utc, 
+          callsign:          s_spotter&.strip&.upcase,
+          activatorCallsign: s_activator&.strip&.upcase,
+          code:              s_reference&.strip&.upcase,
+          name:              s_name&.strip,
+          frequency:         s_freq&.to_s,
+          mode:              (if s_status=="QRT" then "QRT" else s_mode&.strip&.upcase end),
+          comments:          s_comments&.to_s&.scrub&.slice(0, 255),
+          points:            nil,
+          altM:              nil,
+          is_test:           nil,
+          spot_type:         "AUSP"
+        }
+      end
+      count+=1
+    end
+  #rescue
+  #  logger.error("AUSP parsing failed")
+  #end
+  spots
+end
+
 
 def fetch_sota
   spots=[]
