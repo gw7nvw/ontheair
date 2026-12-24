@@ -335,7 +335,7 @@ def normalize_ausp_html(raw_response)
     spot_table=get_table(raw_response,1)
     row_count=get_row_count(spot_table)
     count=2
-    while count<row_count do
+    while row_count and count<row_count do
       row=get_row(spot_table, count)
       s_date = get_clean_text(get_col(row,1))
       s_time = get_clean_text(get_col(row,2))
