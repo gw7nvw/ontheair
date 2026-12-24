@@ -9,17 +9,23 @@ class Scorer
     Process.setpriority(Process::PRIO_PROCESS, 0, 19) rescue nil
 
     puts "SCORER: Got called"
-    us = User.where(outstanding: true)
-    if us and us.count>0
-      u=us.first
-      puts "SCORER: Got user " + u.callsign
-      u.update_column(:outstanding, false)
-      u.update_score
-      u.check_awards
-      u.check_completion_awards("region")
-      u.check_completion_awards("district")
-      u.update_column(:outstanding, false)
-      sleep 0.5
+    u = User.transaction do
+      candidate = User.where(outstanding: true).lock("FOR UPDATE SKIP LOCKED").first
+      if candidate
+        candidate.update_column(:outstanding, false)
+        candidate
+      end
     end
+    return unless u
+
+    puts "SCORER: Got user " + u.callsign
+    u.update_score
+    sleep 0.05
+    u.check_awards
+    sleep 0.05
+    u.check_completion_awards("region")
+    sleep 0.05
+    u.check_completion_awards("district")
+    sleep 0.5
   end
 end
