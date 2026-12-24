@@ -283,7 +283,7 @@ Band.create({ "meter_band"=>"80m", "freq_band"=>"3.6MHz", "group"=>"HF", "min_fr
   end
 
   def get_row_test(body, number)
-    rows=body.split("<tr")
+    rows=body.split(/<tr(?:.*?)>/) if body
     row=rows[number]
     row=row.split("</tr>")[0]
   end

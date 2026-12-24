@@ -32,7 +32,7 @@
             </span>
           <% end %>
         </td>
-        <td><%=if alert[:frequency] and alert[:frequency]!="" then alert[:frequency].to_f.round(5) else "" end%>-<%=alert[:mode]%></td>
+        <td><%=if alert[:frequency] and alert[:frequency]!="" then alert[:frequency] else "" end%>-<%=alert[:mode]%></td>
       </tr>
       <tr <%= raw(stylestr)%>>
         <td></td>

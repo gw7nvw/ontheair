@@ -1,4 +1,6 @@
 class ExternalAlert < ApplicationRecord
+  require 'zlib'
+
   before_save { before_save_actions }
 
   attribute :codes, :string, array: true, default: -> { [] }
@@ -160,6 +162,10 @@ def self.fetch
     end
     synch_deletions('POTA', api_source_ids)
 
+
+    raw_alerts=self.fetch_ausp
+    @all_alerts+=self.normalize_ausp_html(raw_alerts)
+
     puts "TOTAL #{@all_alerts.count} alerts"
     puts ExternalAlert.count
     @all_alerts.each do |alert|
@@ -167,9 +173,9 @@ def self.fetch
       begin
         dups = ExternalAlert.where(starttime: alert[:starttime].tr("A-Z,a-z,[()]", "").strip, activatingCallsign: alert[:activatingCallsign], code: alert[:code], frequency: alert[:frequency], mode: alert[:mode], programme: alert[:programme],comments: alert[:comments])
         if !(dups && dups.count.positive?)
-           #puts "Deleting old records with source='#{alert[:source]}' AND source_id=#{alert[:source_id]}"
+           puts "Deleting old records with source='#{alert[:source]}' AND source_id=#{alert[:source_id]}"
            ActiveRecord::Base.connection.execute("DELETE FROM external_alerts WHERE source='#{alert[:source]}' AND source_id=#{alert[:source_id]}") if alert[:source] and alert[:source_id]
-           #puts "Creating alert: "+alert.to_json.to_s
+           puts "Creating alert: "+alert.to_json.to_s
            result=ExternalAlert.create(alert)
            puts "ERROR: Create alert failed" if !result
         end
@@ -188,6 +194,70 @@ def self.fetch
     end
 
   @all_alerts
+end
+
+def self.fetch_ausp
+  raw_response=""
+  begin
+    Timeout.timeout(10) do
+      url = "https://ausparks.com/upcoming-activations.php"
+      raw_response = fetch_external_url(url)
+    rescue
+      puts "ERROR: AUSP Timeout"
+    else
+    end
+  rescue
+    puts "ERROR: AUSP Error"
+  else
+  end
+  raw_response
+end
+
+def self.normalize_ausp_html(raw_response)
+  alerts = []
+  #begin
+    spot_table=get_table(raw_response,1)
+    row_count=get_row_count(spot_table)
+    count=2
+    while row_count and count<row_count do
+      row=get_row(spot_table, count)
+      s_date = get_clean_text(get_col(row,1))
+      s_time = get_clean_text(get_col(row,2))
+      starttime = s_time&.split('-')&.first
+      endtime = s_time&.split('-')&.last
+      begin
+        duration_s = endtime.to_time - starttime.to_time
+      rescue
+        duration_s = 3600
+      end
+
+      s_activator = get_clean_text(get_col(row,3))
+      s_freq = get_clean_text(get_col(row,7))
+      s_mode = get_clean_text(get_col(row,8))
+      s_reference = get_clean_text(get_col(row,4))
+      s_name = get_clean_text(get_col(row,5))
+      s_comments = get_clean_text(get_col(row,9))
+      alerts << {
+          source:            "AUSP",
+          source_id:         signed_crc32([s_date&.strip,s_time&.strip,s_activator&.strip,s_reference&.strip].join),
+          starttime:         s_date+" "+starttime&.strip,
+          duration:          ((duration_s||3600)/3600).round(1).to_s,
+          activatingCallsign: s_activator&.strip&.upcase,
+          code:              s_reference&.strip&.upcase,
+          name:              s_name&.strip,
+          frequency:         s_freq&.strip,
+          mode:              s_mode&.strip&.upcase,
+          comments:          s_comments&.to_s&.scrub&.slice(0, 255),
+          programme:         "AUSP",
+          continent:         "OC",
+          dxcc:              "VK"
+      }
+    count+=1
+    end
+  #rescue
+  #  logger.error("AUSP parsing failed")
+  #end
+  alerts
 end
 
 def self.synch_deletions(source, api_source_ids)
@@ -223,10 +293,47 @@ def self.import_hota_alerts(alerts)
   end
   all_alerts
 end
+end
 
-  private
+private
+
+  def get_table(body, id)
+    this_table=nil
+    tables=body.split("<table")
+    this_table = tables[id] if tables and tables.count>=id
+    this_table=this_table.split("</table>")[0] if this_table
+    this_table
+  end
+
+  def get_row(body, number)
+    rows=body.split(/<tr(?:.*?)>/) if body
+    row=rows[number] if rows
+    row=row.split("</tr>")[0] if row
+  end
+
+  def get_col(body, number)
+    rows=body.split(/<td(?:.*?)>/) if  body
+    row=rows[number] if rows
+    row=row.split("</td>")[0] if row
+  end
+
+  def get_table_count(body)
+    body.scan("<table").length if body
+  end
+  def get_row_count(body)
+    body.scan("<tr").length if body
+  end
+  def get_col_count(body)
+    body.scan("<td").length if body
+  end
+  def get_clean_text(body)
+    body.gsub(/<[^>]*>/, "").gsub(/\r/, "").gsub(/\n/, "").gsub("&nbsp;", "").strip if body
+  end
+
+  def signed_crc32(str)
+    [Zlib.crc32(str)].pack('L').unpack1('l')
+  end
 
   def set_default_codes
     self.codes = [ self.code ]
   end
-end

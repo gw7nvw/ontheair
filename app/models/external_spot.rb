@@ -135,7 +135,7 @@ private
   end
 
   def get_row(body, number)
-    rows=body.split("<tr>") if body
+    rows=body.split(/<tr(?:.*?)>/) if body
     row=rows[number] if rows
     row=row.split("</tr>")[0] if row
   end
