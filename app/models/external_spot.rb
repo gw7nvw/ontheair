@@ -89,10 +89,10 @@ class ExternalSpot < ApplicationRecord
     all_spots.concat(normalize_hema_spots(spots_string))
 
     #Temporary scrape of ausparks until they get an API
-    if Time.now>="2026-12-31"
+#    if Time.now>="2026-12-31"
       spots_string = fetch_ausp_html
       all_spots.concat(normalize_ausp_html(spots_string))
-    end
+#    end
 
     puts all_spots.to_json
     # 4. Guard against empty runs (e.g. if all APIs time out)
