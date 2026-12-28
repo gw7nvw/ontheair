@@ -236,7 +236,7 @@ class ApiController < ApplicationController
       .where("updated_at > ?", start_time)
       .select(
         :id,
-        "-id as post_id",
+        "post_id as post_id",
         "comments[cardinality(comments)] as s_comments",
         "created_at as referenced_time",
         "unnest(name) as s_name",
