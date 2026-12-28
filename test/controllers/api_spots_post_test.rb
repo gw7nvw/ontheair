@@ -40,7 +40,7 @@ class ApiSpotsPostTest < ActionDispatch::IntegrationTest
 
     spot=ConsolidatedSpot.last
     assert_equal spot.attributes.excluding([ "id", "time", "comments", "post_id", "created_at", "updated_at" ]),
-      { "callsign" => [ user1.callsign ], "activatorCallsign" => "ZL2TEST", "code" => [ asset1.code ], "name" => [ "#{asset1.name} [#{asset1.code}] {RE44nt}" ], "frequency" => "7.09", "mode" => "SSB", "spot_type" => [ "ZLOTA" ], "points" => nil, "altM" => nil, "old_spot_type" => [], "band" => "40m", "dxcc" => "ZL", "continent" => "OC", "is_portable" => nil, "is_qrp" => nil, "is_mobile" => nil, "activator_raw_callsign" => ["ZL2TEST"] }
+      { "callsign" => [ user1.callsign ], "activatorCallsign" => "ZL2TEST", "code" => [ asset1.code ], "name" => [ "#{asset1.name} [#{asset1.code}] {RE44nt}" ], "frequency" => "7.09", "mode" => "SSB", "spot_type" => [ "ZLOTA" ], "points" => nil, "altM" => nil, "old_spot_type" => [], "band" => "40m", "dxcc" => "ZL", "continent" => "OC", "is_portable" => nil, "is_qrp" => nil, "is_mobile" => nil, "activator_raw_callsign" => ["ZL2TEST"], "location" => asset1.location }
       "first row should match"
       assert_match /#{user1.callsign}: testing spotting API \(.+\)/, spot.comments.first
   end
@@ -77,7 +77,7 @@ class ApiSpotsPostTest < ActionDispatch::IntegrationTest
 
     spot=ConsolidatedSpot.last
     assert_equal spot.attributes.excluding([ "id", "time", "comments", "post_id", "created_at", "updated_at" ]),
-      { "callsign" => [ user1.callsign ], "activatorCallsign" => "ZL2TEST", "code" => [ asset1.code ], "name" => [ "#{asset1.name} [#{asset1.code}] {RE44nt}" ], "frequency" => "7.09", "mode" => "SSB", "spot_type" => [ "ZLOTA" ], "points" => nil, "altM" => nil, "old_spot_type" => [], "band" => "40m", "dxcc" => "ZL", "continent" => "OC", "is_portable" => nil, "is_qrp" => nil, "is_mobile" => nil, "activator_raw_callsign" => ["ZL2TEST"] }
+      { "callsign" => [ user1.callsign ], "activatorCallsign" => "ZL2TEST", "code" => [ asset1.code ], "name" => [ "#{asset1.name} [#{asset1.code}] {RE44nt}" ], "frequency" => "7.09", "mode" => "SSB", "spot_type" => [ "ZLOTA" ], "points" => nil, "altM" => nil, "old_spot_type" => [], "band" => "40m", "dxcc" => "ZL", "continent" => "OC", "is_portable" => nil, "is_qrp" => nil, "is_mobile" => nil, "activator_raw_callsign" => ["ZL2TEST"], "location" => asset1.location }
       "first row should match"
       assert_match /#{user1.callsign}: testing spotting API \(.+\)/, spot.comments.first
   end
@@ -218,7 +218,7 @@ class ApiSpotsPostTest < ActionDispatch::IntegrationTest
 
     spot=ConsolidatedSpot.last
     assert_equal spot.attributes.excluding([ "id", "time", "comments", "post_id", "created_at", "updated_at" ]),
-      { "callsign" => [ user1.callsign ], "activatorCallsign" => "ZL2TEST", "code" => [ asset1.code, asset2.code ], "name" => [ "#{asset1.name} [#{asset1.code}] {RE44nt}; #{asset2.name} [#{asset2.code}] {RE44nt}" ], "frequency" => "7.09", "mode" => "SSB", "spot_type" => [ "ZLOTA", "ZLOTA" ], "points" => nil, "altM" => nil, "old_spot_type" => [], "band" => "40m", "dxcc" => "ZL", "continent" => "OC", "is_portable" => nil, "is_qrp" => nil, "is_mobile" => nil, "activator_raw_callsign" => ["ZL2TEST"] }
+      { "callsign" => [ user1.callsign ], "activatorCallsign" => "ZL2TEST", "code" => [ asset1.code, asset2.code ], "name" => [ "#{asset1.name} [#{asset1.code}] {RE44nt}; #{asset2.name} [#{asset2.code}] {RE44nt}" ], "frequency" => "7.09", "mode" => "SSB", "spot_type" => [ "ZLOTA", "ZLOTA" ], "points" => nil, "altM" => nil, "old_spot_type" => [], "band" => "40m", "dxcc" => "ZL", "continent" => "OC", "is_portable" => nil, "is_qrp" => nil, "is_mobile" => nil, "activator_raw_callsign" => ["ZL2TEST"], "location" => asset1.location }
       "first row should match"
       assert_match /#{user1.callsign}: testing spotting API \(.+\)/, spot.comments.first
   end

@@ -125,23 +125,63 @@ class ApiController < ApplicationController
       start_time=params[:start_time].to_time
     end
 
-    alerts=Post.find_by_sql [ "select p.id, p.description as comments, p.referenced_time, p.duration, rtrim(p.site,'; ') as name, UNNEST(p.asset_codes) as reference, CAST(substring(coalesce(freq, '0') from '[0-9.]+') AS NUMERIC)*1000 as frequency, p.mode, p.callsign as activator, p.updated_at as created_time from posts p inner join items i on i.item_type='post' and i.item_id=p.id inner join users u on u.id = p.created_by_id where i.topic_id=#{ALERT_TOPIC} and p.updated_at>'#{start_time.strftime("%Y-%m-%d %H:%M:%S")}' and ((p.referenced_date + interval '1 hours' * duration::numeric) > '#{(Time.now - 1.days).strftime("%Y-%m-%d %H:%M")}') limit 200;" ]
-    if params[:zlota_only] then
-     orig_alerts=alerts
-     alerts=[]
-     orig_alerts.each do |alert|
-       a=Asset.find_by(code: alert[:reference])
-       if a and a.type.is_zlota then
-         alerts+=[ alert ]
-       end
-     end
+      if params[:zlota_only] then
+        act_type_array = ['ZLOTA']
+      elsif params[:aus_only] then
+        act_type_array = ['SIOTA', 'AUSP', 'SANPCPA', 'KRMNPA']
+      elsif params[:act_type] then
+        act_type_arr = if params[:act_type].present?
+          requested = params[:act_type].split(",").map(&:strip)
+          AssetType.where(pnp_class: requested).pluck(:pnp_class)
+        else
+          []
+        end
+      end
 
+    base_query = ConsolidatedAlert
+      .select(
+        :id,
+        :comments,
+        "act_time AS referenced_time",
+        :duration,
+        "UNNEST(name) AS s_name",
+        "UNNEST(code) AS s_reference",
+        "UNNEST(act_type) AS s_act_type",
+        "CAST(SUBSTRING(COALESCE(frequency, '0') FROM '[0-9.]+') AS NUMERIC) * 1000 AS frequency",
+        :mode,
+        "act_callsign AS activator",
+        "updated_at AS created_time",
+        :post_id
+      )
+      .where("updated_at > ?", start_time)
+      .where("(act_time + (interval '1 hour' * duration::numeric)) > ?", 1.day.ago)
+
+    alerts = ConsolidatedAlert.from(base_query, :consolidated_alerts)
+    alerts = alerts.where(s_act_type: act_type_array) if act_type_array.present?
+    alerts = alerts.where('post_id::integer >0') if !params[:include_external] #local posts have +ve id, external alerts have -ve id
+    alerts = alerts.limit(200)
+
+    alerts_hash = alerts.map do |alert|
+      {
+        id: alert.id,
+        comments: alert.comments,
+        referenced_time: alert.referenced_time,
+        duration: alert.duration,
+        name: alert.s_name,
+        reference: alert.s_reference,
+        act_type: alert.s_act_type,
+        frequency: alert.frequency,
+        mode: alert.mode,
+        activator: alert.activator,
+        created_time: alert.created_time
+      }
     end
+
     respond_to do |format|
-      format.js { render json: alerts }
-      format.json { render json: alerts }
-      format.html { render json: alerts }
-      format.csv { send_data asset_to_csv(alerts), filename: "alerts-#{Time.now.strftime("%Y-%m-%dT%H:%M:%SZ")}.csv" }
+      format.js { render json: alerts_hash }
+      format.json { render json: alerts_hash }
+      format.html { render json: alerts_hash }
+      format.csv { send_data asset_to_csv(alerts_hash), filename: "alerts-#{Time.now.strftime("%Y-%m-%dT%H:%M:%SZ")}.csv" }
     end
   end
 
@@ -153,48 +193,89 @@ class ApiController < ApplicationController
 
     frequency_sql = <<~SQL.squish
       CAST(
-        COALESCE(substring(posts.freq FROM '(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)'), '0')
+        COALESCE(substring(frequency FROM '(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)'), '0')
         AS NUMERIC
       ) * 1000 AS frequency
     SQL
 
-    spots = Post
-      .joins("INNER JOIN items ON items.item_type = 'post' AND items.item_id = posts.id")
-      .joins("INNER JOIN users ON users.id = posts.created_by_id")
-      .joins("CROSS JOIN LATERAL UNNEST(posts.asset_codes) AS unnested(reference)")
-      .where(items: { topic_id: SPOT_TOPIC })
-      .where("posts.updated_at > ?", start_time)
+#    spots = Post
+#      .joins("INNER JOIN items ON items.item_type = 'post' AND items.item_id = posts.id")
+#      .joins("INNER JOIN users ON users.id = posts.created_by_id")
+#      .joins("CROSS JOIN LATERAL UNNEST(posts.asset_codes) AS unnested(reference)")
+#      .where(items: { topic_id: SPOT_TOPIC })
+#      .where("posts.updated_at > ?", start_time)
+#      .select(
+#        "posts.id",
+#        "posts.description AS comments",
+#        "posts.referenced_time",
+#        Arel.sql("rtrim(posts.site, '; ') AS name"),
+#        "unnested.reference",
+#        Arel.sql(frequency_sql),
+#        "posts.mode",
+#        "posts.callsign AS activator",
+#        "users.callsign AS spotter"
+#      )
+#      .order("posts.updated_at DESC")
+#      .limit(200)
+#
+      act_type_array=[] 
+      if params[:zlota_only] then
+        act_type_array = ['ZLOTA']
+      elsif params[:aus_only] then
+        act_type_array = ['SIOTA', 'AUSP', 'SANPCPA', 'KRMNPA']
+      elsif params[:act_type] then
+        act_type_array = if params[:act_type].present?
+          requested = params[:act_type].split(",").map(&:strip)
+          AssetType.where(pnp_class: requested).pluck(:pnp_class)
+        else
+          []
+        end
+      end
+
+      base_query = ConsolidatedSpot
+      .where("updated_at > ?", start_time)
       .select(
-        "posts.id",
-        "posts.description AS comments",
-        "posts.referenced_time",
-        Arel.sql("rtrim(posts.site, '; ') AS name"),
-        "unnested.reference",
+        :id,
+        "-id as post_id",
+        "comments[cardinality(comments)] as s_comments",
+        "created_at as referenced_time",
+        "unnest(name) as s_name",
+        "unnest(code) as s_code",
+        "unnest(spot_type) as s_act_type",
         Arel.sql(frequency_sql),
-        "posts.mode",
-        "posts.callsign AS activator",
-        "users.callsign AS spotter"
+        :mode,
+        '"activatorCallsign" AS activator',
+        "callsign[cardinality(callsign)] AS spotter"
       )
-      .order("posts.updated_at DESC")
-      .limit(200)
+      .order("updated_at DESC")
 
-    if params[:zlota_only] then
-      spots = spots
-        .joins("INNER JOIN assets ON assets.code = unnested.reference")
-        .joins("INNER JOIN asset_types ON asset_types.name = assets.asset_type")
-        .where(asset_types: { is_zlota: true })
-    elsif params[:aus_only] then
-      spots = spots
-        .joins("INNER JOIN assets ON assets.code = unnested.reference")
-        .joins("INNER JOIN asset_types ON asset_types.name = assets.asset_type")
-        .where(asset_types: { is_aus: true })
-    end
+      spots = ConsolidatedSpot.from(base_query, :consolidated_spots)
+      spots = spots.where(s_act_type: act_type_array) if act_type_array.present?
+      spots = spots.where('post_id::integer >0') if !params[:include_external] #local posts have +ve id, external alerts have -ve id
 
-    respond_to do |format|
-      format.js { render json: spots }
-      format.json { render json: spots }
-      format.html { render json: spots }
-      format.csv { send_data asset_to_csv(spots), filename: "spots-#{Time.now.strftime("%Y-%m-%dT%H:%M:%SZ")}.csv" }
+      spots = spots.limit(200)
+   
+      spots_hash = spots.map do |spot|
+        {
+          id: spot.id,
+          comments: spot.s_comments,
+          referenced_time: spot.referenced_time,
+          name: spot.s_name,
+          reference: spot.s_code,
+          act_type: spot.s_act_type,
+          frequency: spot.frequency,
+          mode: spot.mode,
+          activator: spot.activator,
+          spotter: spot.spotter,
+        }
+      end
+
+      
+      respond_to do |format|
+      format.js { render json: spots_hash }
+      format.json { render json: spots_hash }
+      format.html { render json: spots_hash }
+      format.csv { send_data asset_to_csv(spots_hash), filename: "spots-#{Time.now.strftime("%Y-%m-%dT%H:%M:%SZ")}.csv" }
     end
   end
 

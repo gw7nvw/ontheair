@@ -6,23 +6,19 @@ module PostsHelper
   # converts any array of hash into a csv
   # leaves out any sensitive columns like tokens, digests, passwords
   def asset_to_csv(items)
-    require "csv"
-    csvtext = ""
-    if items && items.first
-      columns = []
-      items.first.attributes.each_pair do |name, _value|
-        if !name.include?("password") && !name.include?("digest") && !name.include?("token") && !name.include?("_link") then columns << name end
-      end
-      csvtext << columns.to_csv
+    return "" if items.blank?
+
+    excluded = %w[password digest token _link]
+    first_attrs = items.first.is_a?(Hash) ? items.first : items.first.attributes
+    columns = first_attrs.keys.map(&:to_s).reject { |name| excluded.any? { |ex| name.include?(ex) } }
+  
+    CSV.generate(headers: true) do |csv|
+      csv << columns
       items.each do |item|
-        fields = []
-        item.attributes.each_pair do |name, value|
-          if !name.include?("password") && !name.include?("digest") && !name.include?("token") && !name.include?("_link") then fields << value end
-        end
-        csvtext << fields.to_csv
+        attrs = (item.is_a?(Hash) ? item : item.attributes).stringify_keys
+        csv << attrs.values_at(*columns)
       end
     end
-    csvtext
   end
 
   # converts [Asset] array to gpx

@@ -265,7 +265,7 @@ class AssetsController < ApplicationController
     end
     @minor = 'no'
     @minor = params[:minor] if params[:minor]
-    scope = scope.where(is_active: true) unless params[:active].present?
+    scope = scope.where(is_active: true) unless params[:active] and params[:active]=="0"
     scope = scope.where.not(minor: true) if params[:minor] and params[:minor]=='no'
     scope = scope.where(minor: true) if params[:minor] and params[:minor]=='only'
     scope = scope.where(country: dxcc) if dxcc.present?

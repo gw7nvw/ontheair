@@ -70,9 +70,9 @@ class AssetsControllerTest < ActionController::TestCase
     assert_select "#controls", /Back/
   end
 
-  test "Shows all assets by default" do
+  test "Shows blank table by default" do
     asset1=create_test_asset(asset_type: "hut", region: "CB", description: "This is a comment", location: create_point(173, -45))
-    asset2=create_test_asset(asset_type: "park", region: "OT", location: create_point(173, -45), test_radius: 0.1)
+    asset2=create_test_asset(asset_type: "park", region: "CB", location: create_point(173, -45), test_radius: 0.1)
 
     get :index
     assert_response :success
@@ -80,27 +80,12 @@ class AssetsControllerTest < ActionController::TestCase
 
     # data:
     table=get_table_test(@response.body, "place_table")
-    assert_equal 3, get_row_count_test(table), "3 rows"
-    row=get_row_test(table, 2)
-    assert_match /Hut/, get_col_test(row, 1), "Correct programme"
-    assert_match /#{asset1.code}/, get_col_test(row, 2), "Correct code"
-    assert_match /#{asset1.name}/, get_col_test(row, 3), "Correct name"
-    assert_match /#{asset1.region}/, get_col_test(row, 4), "Correct region"
-    assert_match /#{make_regex_safe(asset2.codename)}/, get_col_test(row, 5), "Correct related place"
-    assert_match /#{asset1.description}/, get_col_test(row, 6), "Correct description"
-
-    row=get_row_test(table, 3)
-    assert_match /Park/, get_col_test(row, 1), "Correct programme"
-    assert_match /#{asset2.code}/, get_col_test(row, 2), "Correct code"
-    assert_match /#{asset2.name}/, get_col_test(row, 3), "Correct name"
-    assert_match /#{asset2.region}/, get_col_test(row, 4), "Correct region"
-    assert_no_match /ZL/, get_col_test(row, 5), "No related place"
-    assert_match /#{asset2.description}/, get_col_test(row, 6), "Correct description"
+    assert_equal 1, get_row_count_test(table), "1 rows"
   end
 
   test "Can filter by asset type" do
     asset1=create_test_asset(asset_type: "hut", region: "CB", description: "This is a comment", location: create_point(173, -45), name: "test hut")
-    asset2=create_test_asset(asset_type: "park", region: "OT", location: create_point(173, -45), test_radius: 0.1, name: "test park")
+    asset2=create_test_asset(asset_type: "park", region: "CB", location: create_point(173, -45), test_radius: 0.1, name: "test park")
 
     get :index, params: { type: "hut" }
     assert_response :success
@@ -120,9 +105,9 @@ class AssetsControllerTest < ActionController::TestCase
 
   test "Can search by name" do
     asset1=create_test_asset(asset_type: "hut", region: "CB", description: "This is a comment", location: create_point(173, -45), name: "test hut")
-    asset2=create_test_asset(asset_type: "park", region: "OT", location: create_point(173, -45), test_radius: 0.1, name: "test park")
+    asset2=create_test_asset(asset_type: "park", region: "CB", location: create_point(173, -45), test_radius: 0.1, name: "test park")
 
-    get :index, params: { asset_type: { name: "all" }, minor: "on", searchtext: "park" }
+    get :index, params: { asset_type: { name: "all" }, minor: "all", searchtext: "park" }
     assert_response :success
     assert_match 'option selected="selected" value="all"', @response.body
     assert_select "#searchtext" do |temp|
@@ -141,31 +126,32 @@ class AssetsControllerTest < ActionController::TestCase
 
   test "Active toggle" do
     asset1=create_test_asset(asset_type: "hut", region: "CB", description: "This is a comment", location: create_point(173, -45), name: "test hut")
-    asset2=create_test_asset(asset_type: "park", region: "OT", location: create_point(173, -45), test_radius: 0.1, name: "test park", is_active: false)
+    asset2=create_test_asset(asset_type: "park", region: "CB", location: create_point(173, -45), test_radius: 0.1, name: "test park", is_active: false)
+
+    # exclude inactive assets
+    get :index, params: { district: 'CB', asset_type: { name: "all" }, minor: "all" }
+    assert_response :success
+
+    # data:
+    table=get_table_test(@response.body, "place_table")
+    assert_equal 2, get_row_count_test(table), "2 rows - only active shown"
 
     # include inactive assets
-    get :index, params: { asset_type: { name: "all" }, minor: "on", active: 0 }
+    get :index, params: { district: 'CB', asset_type: { name: "all" }, minor: "all", active: 0 }
     assert_response :success
 
     # data:
     table=get_table_test(@response.body, "place_table")
     assert_equal 3, get_row_count_test(table), "3 rows - inactive record included"
 
-    # exclude inactive assets
-    get :index, params: { asset_type: { name: "all" }, minor: "on" }
-    assert_response :success
-
-    # data:
-    table=get_table_test(@response.body, "place_table")
-    assert_equal 2, get_row_count_test(table), "2 rows - only active shown"
   end
 
   test "Minor toggle" do
     asset1=create_test_asset(asset_type: "hut", region: "CB", description: "This is a comment", location: create_point(173, -45), name: "test hut")
-    asset2=create_test_asset(asset_type: "park", region: "OT", location: create_point(173, -45), test_radius: 0.1, name: "test park", minor: true)
+    asset2=create_test_asset(asset_type: "park", region: "CB", location: create_point(173, -45), test_radius: 0.1, name: "test park", minor: true)
 
     # include minor assets
-    get :index, params: { asset_type: { name: "all" } }
+    get :index, params: { district: 'CB', asset_type: { name: "all" }, minor: "all"}
     assert_response :success
 
     # data:
@@ -173,7 +159,7 @@ class AssetsControllerTest < ActionController::TestCase
     assert_equal 3, get_row_count_test(table), "3 rows - minor record included"
 
     # Now exclude minor assets
-    get :index, params: { asset_type: { name: "all" }, minor: "on" }
+    get :index, params: { district: 'CB', asset_type: { name: "all" }, minor: "no" }
     assert_response :success
 
     # data:
@@ -186,7 +172,7 @@ class AssetsControllerTest < ActionController::TestCase
   ##################################################################
   test "View asset" do
     asset1=create_test_asset(asset_type: "hut", region: "CB", district: "ZL-CC1", description: "This is a comment", location: create_point(173, -45), name: "test hut")
-    asset2=create_test_asset(asset_type: "park", region: "OT", location: create_point(173, -45), test_radius: 0.1, name: "test park", minor: true)
+    asset2=create_test_asset(asset_type: "park", region: "CB", location: create_point(173, -45), test_radius: 0.1, name: "test park", minor: true)
 
     get :show, params: { id: asset1.safecode }
     assert_response :success
@@ -601,7 +587,7 @@ class AssetsControllerTest < ActionController::TestCase
   test "Should get associate page" do
     sign_in users(:zl3cc)
     asset1=create_test_asset(asset_type: "hut", region: "CB", description: "This is a comment", location: create_point(173, -45))
-    asset2=create_test_asset(asset_type: "park", region: "OT", location: create_point(173, -45), test_radius: 0.1)
+    asset2=create_test_asset(asset_type: "park", region: "CB", location: create_point(173, -45), test_radius: 0.1)
     get :associations, params: { id: asset1.safecode }
     assert_response :success
 
@@ -639,7 +625,7 @@ class AssetsControllerTest < ActionController::TestCase
   test "Should get associate page (contained)" do
     sign_in users(:zl3cc)
     asset1=create_test_asset(asset_type: "hut", region: "CB", description: "This is a comment", location: create_point(173, -45))
-    asset2=create_test_asset(asset_type: "park", region: "OT", location: create_point(173, -45), test_radius: 0.1)
+    asset2=create_test_asset(asset_type: "park", region: "CB", location: create_point(173, -45), test_radius: 0.1)
     get :associations, params: { id: asset2.safecode }
     assert_response :success
 
@@ -677,7 +663,7 @@ class AssetsControllerTest < ActionController::TestCase
   test "Should get associate page (admin)" do
     sign_in users(:zl4nvw)
     asset1=create_test_asset(asset_type: "hut", region: "CB", description: "This is a comment", location: create_point(173, -45))
-    asset2=create_test_asset(asset_type: "park", region: "OT", location: create_point(173, -45), test_radius: 0.1)
+    asset2=create_test_asset(asset_type: "park", region: "CB", location: create_point(173, -45), test_radius: 0.1)
     get :associations, params: { id: asset2.safecode }
     assert_response :success
 

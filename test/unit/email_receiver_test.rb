@@ -42,7 +42,7 @@ or with GPS. To learn more, visit http://explore.garmin.com/inreach.
     newest_spot = ConsolidatedSpot.order(created_at: :desc).first
     assert_equal user1.callsign, newest_spot.activatorCallsign
     assert_equal newest_spot.attributes.excluding([ "created_at", "updated_at", "id", "time", "comments", "post_id" ]),
-      { "callsign" => [ "#{user1.callsign}" ], "activatorCallsign" => "#{user1.callsign}", "code" => [ "#{asset1.code}" ], "name" => [ "#{asset1.name} [#{asset1.code}] {RE44nt}" ], "frequency" => "3.69", "mode" => "SSB", "spot_type" => [ "WWFF" ], "points" => nil, "altM" => nil, "old_spot_type" => [], "band" => "80m", "dxcc" => "ZL", "continent" => "OC", "is_portable" => nil, "is_qrp" => nil, "is_mobile" => nil, "activator_raw_callsign" => ["#{user1.callsign}"] },
+      { "callsign" => [ "#{user1.callsign}" ], "activatorCallsign" => "#{user1.callsign}", "code" => [ "#{asset1.code}" ], "name" => [ "#{asset1.name} [#{asset1.code}] {RE44nt}" ], "frequency" => "3.69", "mode" => "SSB", "spot_type" => [ "WWFF" ], "points" => nil, "altM" => nil, "old_spot_type" => [], "band" => "80m", "dxcc" => "ZL", "continent" => "OC", "is_portable" => nil, "is_qrp" => nil, "is_mobile" => nil, "activator_raw_callsign" => ["#{user1.callsign}"], "location" => asset1.location },
     "Wrong parameters in spot"
     assert_match /#{user1.callsign}: On air in 5 mins \(via InReach\) \(.+\)/, newest_spot.comments.first
   end
@@ -77,7 +77,7 @@ More sotamat-related bumph goes here
     newest_spot = ConsolidatedSpot.order(created_at: :desc).first
     assert_equal user1.callsign, newest_spot.activatorCallsign
     assert_equal newest_spot.attributes.excluding([ "created_at", "updated_at", "id", "time", "comments", "post_id" ]),
-      { "callsign" => [ "#{user1.callsign}" ], "activatorCallsign" => "#{user1.callsign}", "code" => [ "#{asset1.code}" ], "name" => [ "#{asset1.name} [#{asset1.code}] {RE44nt}" ], "frequency" => "3.69", "mode" => "SSB", "spot_type" => [ "WWFF" ], "points" => nil, "altM" => nil, "old_spot_type" => [], "band" => "80m", "dxcc" => "ZL", "continent" => "OC", "is_portable" => nil, "is_qrp" => nil, "is_mobile" => nil, "activator_raw_callsign" => ["#{user1.callsign}"] },
+      { "callsign" => [ "#{user1.callsign}" ], "activatorCallsign" => "#{user1.callsign}", "code" => [ "#{asset1.code}" ], "name" => [ "#{asset1.name} [#{asset1.code}] {RE44nt}" ], "frequency" => "3.69", "mode" => "SSB", "spot_type" => [ "WWFF" ], "points" => nil, "altM" => nil, "old_spot_type" => [], "band" => "80m", "dxcc" => "ZL", "continent" => "OC", "is_portable" => nil, "is_qrp" => nil, "is_mobile" => nil, "activator_raw_callsign" => ["#{user1.callsign}"], "location" => asset1.location },
     "Wrong parameters in spot"
     assert_match /#{user1.callsign}: On air in 5 mins \(via SOTAmat\) \(.+\)/, newest_spot.comments.first
   end

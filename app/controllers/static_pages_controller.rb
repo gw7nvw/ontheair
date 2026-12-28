@@ -184,7 +184,7 @@ class StaticPagesController < ApplicationController
   end
 
   def delete_alert
-    alert = ExternalAlert.find_by(id: params[:id])
+    alert = ConsolidatedAlert.find_by(id: params[:id])
     if current_user and (current_user.is_admin or current_user.is_web_admin or current_user.callsign == alert.activatingCallsign) then
       alert.destroy
       flash[:success] = "Alert #{params[:id]} deleted"
@@ -200,22 +200,34 @@ class StaticPagesController < ApplicationController
     daysago = params[:daysago].to_i if params[:daysago]
     @zone = "OC"
     @zone = params[:zone] if params[:zone]
-    zone_query = " and continent = '#{@zone}' " if @zone != "all"
+#    zone_query = " and continent = '#{@zone}' " if @zone != "all"
 
-    hota_alerts = Post.find_by_sql [ " select p.*, i.id as item_id from posts p inner join items i on i.item_id=p.id and i.topic_id=1 and i.item_type='post' and ((p.referenced_date + interval '1 hours' * duration::numeric) > '#{(Time.now - daysago.days).strftime("%Y-%m-%d %H:%M")}' or p.referenced_date > '#{(Time.now - daysago.days).strftime("%Y-%m-%d %H:%M")}')" ]
-
-    @all_alerts = ExternalAlert.import_hota_alerts(hota_alerts)
-    if @zone && (@zone != "all")
-      @all_alerts = @all_alerts.select { |alert| DxccPrefix.continent_from_call(alert[:activatingCallsign]) == @zone }
+    @all_alerts = ConsolidatedAlert.where("act_time > ? or (act_time + interval '1 hours' * duration::numeric) > ?", Time.now - daysago.days, Time.now - daysago.days)
+    if @zone and @zone!='all' then
+      @all_alerts = @all_alerts.where(continent: @zone)
     end
-
-    @all_alerts += ExternalAlert.find_by_sql [ " select * from external_alerts where (starttime >'#{Time.now - daysago.days}' or (starttime + interval '1 hours' * duration::numeric) >'#{Time.now - daysago.days}') #{zone_query} order by starttime desc " ]
-    if @all_alerts then @all_alerts = @all_alerts.sort_by { |hsh| hsh[:starttime].to_s }.reverse! end
-
 
     if params[:class]
       @class = params[:class]
-      @all_alerts = @all_alerts.select { |alert| alert[:programme].include? @class }
+      @all_alerts = @all_alerts.where('? = ANY(act_type)', @class)
     end
+
+    @all_alerts = @all_alerts.order('act_time DESC')
+#    hota_alerts = Post.find_by_sql [ " select p.*, i.id as item_id from posts p inner join items i on i.item_id=p.id and i.topic_id=1 and i.item_type='post' and ((p.referenced_date + interval '1 hours' * duration::numeric) > '#{(Time.now - daysago.days).strftime("%Y-%m-%d %H:%M")}' or p.referenced_date > '#{(Time.now - daysago.days).strftime("%Y-%m-%d %H:%M")}')" ]
+
+#    @all_alerts = ExternalAlert.import_hota_alerts(hota_alerts)
+#    if @zone && (@zone != "all")
+#      @all_alerts = @all_alerts.select { |alert| DxccPrefix.continent_from_call(alert[:activatingCallsign]) == @zone }
+#    end
+#
+#    @all_alerts += ExternalAlert.find_by_sql [ " select * from external_alerts where (starttime >'#{Time.now - daysago.days}' or (starttime + interval '1 hours' * duration::numeric) >'#{Time.now - daysago.days}') #{zone_query} order by starttime desc " ]
+#    if @all_alerts then @all_alerts = @all_alerts.sort_by { |hsh| hsh[:starttime].to_s }.reverse! end
+
+
+#    if params[:class]
+#      @class = params[:class]
+#      @all_alerts = @all_alerts.select { |alert| alert[:programme].include? @class }
+#    end
   end
 end
+

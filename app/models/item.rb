@@ -12,6 +12,7 @@ class Item < ActiveRecord::Base
   def after_save_actions
     update_topic_timestamp
     create_consolidated_spot if self.post and self.topic_id==SPOT_TOPIC
+    create_consolidated_alert if self.post and self.topic_id==ALERT_TOPIC
   end
 
   def update_topic_timestamp
@@ -101,6 +102,24 @@ class Item < ActiveRecord::Base
       enditem = Topic.find_by_id(item_id)
     end
     enditem
+  end
+  def create_consolidated_alert
+    ca = ConsolidatedAlert.find_by(post_id: id)
+    ca = ConsolidatedAlert.new if !ca
+    post = self.post
+    ca.act_callsign = post.callsign
+    ca.act_time = post.referenced_time
+    ca.frequency = post.freq
+    ca.mode = post.mode
+    ca.comments = post.description
+    ca.duration = post.duration
+    aa = Asset.assets_from_code(post.asset_codes.join(','))
+    ca.code = post.asset_codes
+    ca.name = aa.map{|a| a[:name]}
+    ca.act_type = aa.map{|a| a[:pnp_class]}
+    ca.post_id = self.id
+    ca.add_dxcc
+    ca.save
   end
 
   def create_consolidated_spot

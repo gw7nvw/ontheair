@@ -31,16 +31,35 @@ class Api2Controller < ApplicationController
 
     if user then
        res = { success: true, messages: "" }
+       render json: res
     else
-       res = { success: false, messages: "Callsign / PIN combination do not match our records" }
+       res = { success: false, message: "Authentication failed!" }
+       render json: res, status: :forbidden
     end
-    render json: res
+  end
+
+  # API: ======================================================================================
+  # API:
+  # API: /api2/users/check - Get last update time for sites data
+  # API:       Parameters:
+  # API:       Returns:
+  # API:         lastUpdatedAt       - last spot time (integer: seconds since epoch)
+  # API:       Example:
+  # API:          https://api.ontheair.nz/api2/users/check
+  def pnp_users_check
+    # Fetch all max updated_at timestamps grouped by pnp_class in a single query
+    results = User.find_by_sql [ %Q{
+      SELECT ceil(EXTRACT(EPOCH FROM MAX(updated_at))::numeric) AS "lastUpdatedAt" FROM users }
+    ]
+    render json: results.first.to_json
   end
 
   # API: ======================================================================================
   # API:
   # API: /api2/users/index   -  Retrieve user to name mappings
-  # API:       Parameters:   none
+  # API:       Parameters:   
+  # API:         updatedAt   - Oldest record to retrieve (seconds since epoch)
+  # API:                     - (optional)
   # API:       Returns:
   # API:         callsign    - callsign
   # API:         name        - first name
@@ -54,7 +73,13 @@ class Api2Controller < ApplicationController
     res = User.where(activated: true)
       .where.not(firstname: nil)
       .where("callsign ~* ?", pg_regex)
-      .select("callsign AS callsign, firstname AS name")
+      .select("callsign, firstname as name")
+
+    if params[:updatedAt]
+      updated_at = params[:updatedAt].to_i
+      updated_at =  Time.at(updated_at).utc.to_datetime
+      res = res.where("updated_at > ?",updated_at)
+    end
 
     render json: res.to_json
   end
@@ -65,9 +90,11 @@ class Api2Controller < ApplicationController
   # API:       Parameters:
   # API:         continent  - Filter by continent
   # API:           values   - OC/NA/SA/AN/EU/AS/AF/ALL (default: ALL)
-  # API:         max_age    - how many minutes before now to return
+  # API:         maxAge     - how many minutes before now to return - ignored if updatedAt specified
   # API:           values   - (integer) (default: 120)
-  # API:         no_history - Set to any value to disable return of the spot history array
+  # API:         updatedAt  - start time in seconds since epoch
+  # API:           values   - (integer)  
+  # API:         noHistory - Set to any value to disable return of the spot history array
   # API:       Returns:
   # API:         spotID     - unique identifier
   # API:         operator   - base callsign of activator minus prefixes/suffixes (string)
@@ -83,8 +110,8 @@ class Api2Controller < ApplicationController
   # API:         band       - band by wavelength (string)
   # API:         dxcc       - DXCC prefix (string)
   # API:         continent  - 2-letter continent code (string)
-  # API:         is_portable- boolean
-  # API:         is_qrp     - boolean
+  # API:         isPortable - boolean
+  # API:         isQrp      - boolean
   # API:         location   - Array of location data
   # API:           values   - [[reference1, award_class1, site_name1], [reference2... ]]
   # API:         history    - Array of spots / respots
@@ -95,12 +122,22 @@ class Api2Controller < ApplicationController
     zone = "ALL"
     zone = params[:continent].upcase if params[:continent]
     duration = 120
+    min_start_time = 240.minutes.ago.utc.iso8601
+    updated_at = params[:updatedAt].to_i if params[:updatedAt]
+    duration = params[:maxAge].to_i if params[:maxAge]
 
-    duration = params[:max_age].to_i if params[:max_age]
+    # default - use duration
     start_time = duration.minutes.ago.utc.iso8601
+    # override with updatedAt if present
+    start_time = Time.at(updated_at).utc.to_datetime if updated_at and updated_at>0
+
+    # enforce max history length
+    start_time = min_start_time if updated_at_time <= min_start_time
 
     history = true
-    history = false if params[:no_history]
+    history = false if params[:noHistory]
+
+
     res = ConsolidatedSpot.get_pnp2_spots(start_time, zone, history)
 
     render json: res.to_json
@@ -222,14 +259,11 @@ class Api2Controller < ApplicationController
         puts "Bad spot"
         res = { success: false, message: u.errors.first.to_s }
       end
+      render json: res.to_json 
     else
       puts "Authentication failed"
       res = { success: false, message: "Authentication failed!" }
-    end
-    respond_to do |format|
-      format.js { render json: res.to_json }
-      format.json { render json: res.to_json }
-      format.html { render json: res.to_json }
+      render json: res.to_json, status: :forbidden
     end
   end
 
@@ -275,6 +309,29 @@ class Api2Controller < ApplicationController
 
   # API: ======================================================================================
   # API:
+  # API: /api2/alerts/check  - Get last update time for selected spots
+  # API:       Parameters:
+  # API:         continent  - Filter by continent
+  # API:           values   - OC/NA/SA/AN/EU/AS/AF/ALL (default: ALL)
+  # API:       Returns:
+  # API:         lastUpdatedAt       - last spot time (integer: seconds since epoch)
+  # API:       Example:
+  # API:         https://api.ontheair.nz/api2/spots/check?continent=NA
+
+  def pnp_alerts_check
+    zone = "ALL"
+    zone = params[:continent].upcase if params[:continent]
+    ext_alert = ExternalAlert.order(:updated_at).limit(1)
+    post = Post.find_by_sql [ " select p.updated_at from posts p inner join items i on i.item_id=p.id and i.topic_id=1 and i.item_type='post' order by p.updated_at desc limit 1 "]
+    last_update = ext_alert.first.updated_at
+    last_update = post.first.updated_at if post.first.updated_at and post.first.updated_at>last_update
+    res = {lastUpdatedAt: last_update.to_i}
+
+    render json: res.to_json
+  end
+
+  # API: ======================================================================================
+  # API:
   # API: /api2/alerts/create - Create an alert
   # API:       Parameters:
   # API:         userID  :  - login callsign (for authentication)
@@ -312,6 +369,7 @@ class Api2Controller < ApplicationController
     if !api_authenticate(params)
       puts "Authentication failed"
       res = { success: false, message: "Authentication failed!" }
+      render json: res.to_json, status: :forbidden
     else
       user = User.find_by(callsign: params[:userID].upcase)
       res = { success: true, message: "Thanks for the data!" }
@@ -366,15 +424,12 @@ class Api2Controller < ApplicationController
         item.item_id = p.id
         item.save
         item.send_emails
+        render json: res.to_json
       else
         logger.error "Bad alert"
         res = { success: false, message: u.errors.first.to_s }
+        render json: res.to_json, status: :forbidden
       end
-    end
-    respond_to do |format|
-      format.js { render json: res.to_json }
-      format.json { render json: res.to_json }
-      format.html { render json: res.to_json }
     end
   end
 
@@ -392,14 +447,11 @@ class Api2Controller < ApplicationController
   def pnp_alerts_delete
     if api_authenticate(params)
       res = { success: true, message: "Feature not yet supported" }
+      render json: res.to_json
     else
       puts "Authentication failed"
       res = { success: false, message: "Authentication failed!" }
-    end
-    respond_to do |format|
-      format.js { render json: res.to_json }
-      format.json { render json: res.to_json }
-      format.html { render json: res.to_json }
+      render json: res.to_json, status: :forbidden
     end
   end
 
@@ -416,7 +468,7 @@ class Api2Controller < ApplicationController
   def pnp_sites_check
     # Fetch all max updated_at timestamps grouped by pnp_class in a single query
     results = Asset.find_by_sql [ %Q{
-      SELECT at.pnp_class as "siteClass",  round(EXTRACT(EPOCH FROM MAX(a.updated_at))::numeric,0) AS "lastUpdatedAt"
+      SELECT at.pnp_class as "siteClass",  ceil(EXTRACT(EPOCH FROM MAX(a.updated_at))::numeric) AS "lastUpdatedAt"
        FROM assets a
        INNER JOIN asset_types at ON at.name = a.asset_type
        WHERE at.name != 'all'
@@ -437,7 +489,7 @@ class Api2Controller < ApplicationController
   # API:         name                - site name
   # API:         latitude            - site latitude (WGS 84 decimal degrees)
   # API:         longitude           - site longitude (WGS 84 decimal degrees)
-  # API:         siteId              - site reference code
+  # API:         siteID              - site reference code
   # API:         award               - site award programme
   # API:         class               - class of site within award programme
   # API:         region              - SOTA region
@@ -477,7 +529,7 @@ class Api2Controller < ApplicationController
   # API:         limit     - Number of sites to return in each class. Default: 10, Max: 20
   # API:       Returns:
   # API:         name                - site name
-  # API:         siteId              - site reference code
+  # API:         siteID              - site reference code
   # API:         award               - site award programme
   # API:         siteDistance        - distance to site boundary or location, kilometers
   # API:         siteDirecion        - direction of site (N, NE, E, SE, S, SW, W, NW or "")
@@ -505,7 +557,7 @@ class Api2Controller < ApplicationController
   # API:         longitude - X Location (WGS84 decimal degrees)
   # API:       Returns:
   # API:         name                - site name
-  # API:         siteId              - site reference code
+  # API:         siteID              - site reference code
   # API:         award               - site award programme
   # API:         class               - category within site award programme
   # API:         siteDistance        - distance to site boundary or location, kilometers
@@ -701,14 +753,10 @@ class Api2Controller < ApplicationController
       if (logs[:success] == true) && logs[:errors] && (logs[:errors].count > 0)
         res = { success: true, message: "Warnings: " + logs[:errors].join(", ") }
       end
+      render json: res.to_json
     else
-      res = { success: false, message: "Login failed using supplied credentials" }
-    end
-
-    respond_to do |format|
-      format.js { render json: res.to_json }
-      format.json { render json: res.to_json }
-      format.html { render json: res.to_json }
+      res = { success: false, message: "Authentication failed!" }
+      render json: res.to_json, status: :forbidden
     end
   end
 

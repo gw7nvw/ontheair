@@ -2,10 +2,40 @@ class ExternalAlert < ApplicationRecord
   require 'zlib'
 
   before_save { before_save_actions }
+  after_save :create_consolidated_alert
 
   attribute :codes, :string, array: true, default: -> { [] }
   after_find :set_default_codes
   attr_accessor :is_qrp
+
+  def create_consolidated_alert
+    ca = ConsolidatedAlert.find_by(post_id: -id)
+    if !ca
+      ca = ConsolidatedAlert.new
+    end
+    ca.act_callsign = self.activatingCallsign
+    ca.act_time = self.starttime
+    ca.frequency = self.frequency
+    ca.mode = self.mode
+    ca.comments = self.comments
+    ca.duration = self.duration
+    ca.dxcc = self.dxcc
+    ca.continent = self.continent
+    aa = Asset.assets_from_code(self.code)
+    a = aa.first
+    types = AssetType.find_by(name: a[:type])
+    if types then
+      type = types.pnp_class
+    else
+      type = Asset.self.get_pnp_class_from_code(code)
+    end
+    ca.code = [self.code]
+    ca.name = [a[:name]]
+    ca.act_type = [type]
+    ca.location = a[:asset]&.location
+    ca.post_id = -self.id
+    ca.save
+  end
 
   def get_codes
     if codes and codes.count>0 then codes else [ code ] end

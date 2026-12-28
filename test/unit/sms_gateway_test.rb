@@ -35,7 +35,7 @@ class SmsGatewayTest < ActionDispatch::IntegrationTest
     # 4. Deep-validate that only the exact fields you care about were parsed into your database
     newest_spot = ConsolidatedSpot.order(created_at: :desc).first
     assert_equal newest_spot.attributes.excluding([ "created_at", "updated_at", "id", "time", "comments", "post_id" ]),
-      { "callsign" => [ "#{user1.callsign}" ], "activatorCallsign" => "#{user1.callsign}", "code" => [ asset1.code ], "name" => [ "#{asset1.name} [#{asset1.code}] {RE44nt}" ], "frequency" => "7.085", "mode" => "SSB", "spot_type" => [ "SOTA" ], "points" => nil, "altM" => nil, "old_spot_type" => [], "band" => "40m", "dxcc" => "ZL", "continent" => "OC", "is_portable" => nil, "is_qrp" => nil, "is_mobile" => nil, "activator_raw_callsign" => ["#{user1.callsign}"] },
+      { "callsign" => [ "#{user1.callsign}" ], "activatorCallsign" => "#{user1.callsign}", "code" => [ asset1.code ], "name" => [ "#{asset1.name} [#{asset1.code}] {RE44nt}" ], "frequency" => "7.085", "mode" => "SSB", "spot_type" => [ "SOTA" ], "points" => nil, "altM" => nil, "old_spot_type" => [], "band" => "40m", "dxcc" => "ZL", "continent" => "OC", "is_portable" => nil, "is_qrp" => nil, "is_mobile" => nil, "activator_raw_callsign" => ["#{user1.callsign}"], "location" => asset1.location },
     "Wrong parameters in spot"
   end
 
@@ -84,7 +84,7 @@ class SmsGatewayTest < ActionDispatch::IntegrationTest
     # 4. Deep-validate that only the exact fields you care about were parsed into your database
     newest_spot = ConsolidatedSpot.order(created_at: :desc).first
     assert_equal newest_spot.attributes.excluding([ "created_at", "updated_at", "id", "time", "comments", "post_id" ]),
-      { "callsign" => [ "#{user1.callsign}" ], "activatorCallsign" => "#{user1.callsign}", "code" => [ asset1.code ], "name" => [ "#{asset1.name} [#{asset1.code}] {RE44nt}" ], "frequency" => "7.085", "mode" => "SSB", "spot_type" => [ "SOTA" ], "points" => nil, "altM" => nil, "old_spot_type" => [], "band" => "40m", "dxcc" => "ZL", "continent" => "OC", "is_portable" => nil, "is_qrp" => nil, "is_mobile" => nil, "activator_raw_callsign" => ["#{user1.callsign}"] },
+      { "callsign" => [ "#{user1.callsign}" ], "activatorCallsign" => "#{user1.callsign}", "code" => [ asset1.code ], "name" => [ "#{asset1.name} [#{asset1.code}] {RE44nt}" ], "frequency" => "7.085", "mode" => "SSB", "spot_type" => [ "SOTA" ], "points" => nil, "altM" => nil, "old_spot_type" => [], "band" => "40m", "dxcc" => "ZL", "continent" => "OC", "is_portable" => nil, "is_qrp" => nil, "is_mobile" => nil, "activator_raw_callsign" => ["#{user1.callsign}"], "location" => asset1.location },
     "Wrong parameters in spot"
   end
 
@@ -121,7 +121,7 @@ class SmsGatewayTest < ActionDispatch::IntegrationTest
     # 4. Deep-validate that only the exact fields you care about were parsed into your database
     newest_spot = ConsolidatedSpot.order(created_at: :desc).first
     assert_equal newest_spot.attributes.excluding([ "created_at", "updated_at", "id", "time", "comments", "post_id", "filename", "image_file_name", "image_file_size", "image_updated_at"   ]),
-      { "callsign" => [ "#{user1.callsign}" ], "activatorCallsign" => "#{user1.callsign}", "code" => [ asset1.code ], "name" => [ "#{asset1.name} [#{asset1.code}] {RE44nt}" ], "frequency" => "7.085", "mode" => "SSB", "spot_type" => [ "SOTA" ], "points" => nil, "altM" => nil, "old_spot_type" => [], "band" => "40m", "dxcc" => "ZL", "continent" => "OC", "is_portable" => nil, "is_qrp" => nil, "is_mobile" => nil, "activator_raw_callsign" => ["#{user1.callsign}"] },
+      { "callsign" => [ "#{user1.callsign}" ], "activatorCallsign" => "#{user1.callsign}", "code" => [ asset1.code ], "name" => [ "#{asset1.name} [#{asset1.code}] {RE44nt}" ], "frequency" => "7.085", "mode" => "SSB", "spot_type" => [ "SOTA" ], "points" => nil, "altM" => nil, "old_spot_type" => [], "band" => "40m", "dxcc" => "ZL", "continent" => "OC", "is_portable" => nil, "is_qrp" => nil, "is_mobile" => nil, "activator_raw_callsign" => ["#{user1.callsign}"], "location" => asset1.location },
     "Wrong parameters in spot"
     assert_match /#{user1.callsign}: SOTA \*\[iPnP\] \(via SMS\) \(.+\)/, newest_spot.comments.first
   end
@@ -159,7 +159,7 @@ class SmsGatewayTest < ActionDispatch::IntegrationTest
     # 4. Deep-validate that only the exact fields you care about were parsed into your database
     newest_spot = ConsolidatedSpot.order(created_at: :desc).first
     assert_equal newest_spot.attributes.excluding([ "created_at", "updated_at", "id", "time", "comments", "post_id" ]),
-      { "callsign" => [ "#{user1.callsign}" ], "activatorCallsign" => "#{user1.callsign}", "code" => [ asset1.code ], "name" => [ "#{asset1.name} [#{asset1.code}] {RE44nt}" ], "frequency" => "7.085", "mode" => "SSB", "spot_type" => [ "SOTA" ], "points" => nil, "altM" => nil, "old_spot_type" => [], "band" => "40m", "dxcc" => "ZL", "continent" => "OC", "is_portable" => nil, "is_qrp" => nil, "is_mobile" => nil, "activator_raw_callsign" => ["#{user1.callsign}"] },
+      { "callsign" => [ "#{user1.callsign}" ], "activatorCallsign" => "#{user1.callsign}", "code" => [ asset1.code ], "name" => [ "#{asset1.name} [#{asset1.code}] {RE44nt}" ], "frequency" => "7.085", "mode" => "SSB", "spot_type" => [ "SOTA" ], "points" => nil, "altM" => nil, "old_spot_type" => [], "band" => "40m", "dxcc" => "ZL", "continent" => "OC", "is_portable" => nil, "is_qrp" => nil, "is_mobile" => nil, "activator_raw_callsign" => ["#{user1.callsign}"], "location" => asset1.location },
     "Wrong parameters in spot"
   end
 
@@ -196,7 +196,7 @@ class SmsGatewayTest < ActionDispatch::IntegrationTest
     # 4. Deep-validate that only the exact fields you care about were parsed into your database
     newest_spot = ConsolidatedSpot.order(created_at: :desc).first
     assert_equal newest_spot.attributes.excluding([ "created_at", "updated_at", "id", "time", "comments", "post_id" ]),
-      { "callsign" => [ "#{user1.callsign}" ], "activatorCallsign" => "#{user1.callsign}", "code" => [ asset1.code ], "name" => [ "#{asset1.name} [#{asset1.code}] {RE44nt}" ], "frequency" => "7.085", "mode" => "SSB", "spot_type" => [ "SOTA" ], "points" => nil, "altM" => nil, "old_spot_type" => [], "band" => "40m", "dxcc" => "ZL", "continent" => "OC", "is_portable" => nil, "is_qrp" => nil, "is_mobile" => nil, "activator_raw_callsign" => ["#{user1.callsign}"] },
+      { "callsign" => [ "#{user1.callsign}" ], "activatorCallsign" => "#{user1.callsign}", "code" => [ asset1.code ], "name" => [ "#{asset1.name} [#{asset1.code}] {RE44nt}" ], "frequency" => "7.085", "mode" => "SSB", "spot_type" => [ "SOTA" ], "points" => nil, "altM" => nil, "old_spot_type" => [], "band" => "40m", "dxcc" => "ZL", "continent" => "OC", "is_portable" => nil, "is_qrp" => nil, "is_mobile" => nil, "activator_raw_callsign" => ["#{user1.callsign}"], "location" => asset1.location },
     "Wrong parameters in spot"
   end
 

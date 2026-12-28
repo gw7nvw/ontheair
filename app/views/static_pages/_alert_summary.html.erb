@@ -2,12 +2,12 @@
   <div class="alert_bar">
     <b><%= link_to 'Active Alerts', "/alerts?#{raw(@parameters)}", remote: true, id: "add",   :onclick => "linkHandler(event,'add')"%>:</b>
     <% count = 0 %>
-    <% @all_alerts.sort_by(&:activatingCallsign).each do |alert| %>
-       <% if Time.now > alert.starttime.to_time and Time.now < alert.starttime.to_time + alert.duration.to_f*3600 %>
+    <% @all_alerts.sort_by(&:act_callsign).each do |alert| %>
+       <% if Time.now > alert.act_time.to_time and Time.now < alert.act_time.to_time + alert.duration.to_f*3600 %>
          <% count += 1 %>
          <% codes=alert[:code] %>
          <% if codes.kind_of?(Array)==false then codes=[codes] end %>
-         <% case alert[:programme]
+         <% case alert[:act_type].first
             when "POTA"
               bcol="#006400"
             when "SOTA"
@@ -22,7 +22,7 @@
               bcol="#FF8C00"
             end
          %>
-         <span class="bubble1" style="background: <%= bcol %> !important"><%= alert[:activatingCallsign] %>@<%= codes.join(',') %></span>
+         <span class="bubble1" style="background: <%= bcol %> !important"><%= alert[:act_callsign] %>@<%= codes.join(',') %></span>
        <% end %>
     <% end %>
     <% if count == 0 %> <b>None</b> <% end %>

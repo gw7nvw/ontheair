@@ -7,8 +7,14 @@ class ConsolidatedSpot < ActiveRecord::Base
   def before_save_actions
      add_band
      add_dxcc
+     add_location
      self.comments=self.comments[0..254] if self.comments
      self.spot_type = self.spot_type.compact if self.spot_type
+  end
+
+  def add_location
+    most_accurate = Asset.get_most_accurate_location(self.code)
+    self.location = most_accurate[:location] if most_accurate
   end
 
   def add_dxcc
@@ -79,7 +85,7 @@ class ConsolidatedSpot < ActiveRecord::Base
   def self.check_pnp2_spots(zone)
     sql = <<-SQL
       SELECT#{' '}
-        round(EXTRACT(EPOCH FROM updated_at)::numeric,0) as "lastUpdatedAt"
+        ceil(EXTRACT(EPOCH FROM updated_at)::numeric) as "lastUpdatedAt"
         FROM consolidated_spots
         WHERE (:zone = 'ALL' OR continent = :zone)
         ORDER BY time DESC

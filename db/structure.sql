@@ -20,7 +20,7 @@ CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public;
 -- Name: pg_stat_statements; Type: EXTENSION; Schema: -; Owner: -
 --
 
-CREATE EXTENSION IF NOT EXISTS pg_stat_statements WITH SCHEMA public;
+-- CREATE EXTENSION IF NOT EXISTS pg_stat_statements WITH SCHEMA public;
 
 
 --
@@ -721,6 +721,51 @@ ALTER SEQUENCE public.comments_id_seq OWNED BY public.comments.id;
 
 
 --
+-- Name: consolidated_alerts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.consolidated_alerts (
+    id integer NOT NULL,
+    code character varying[] DEFAULT '{}'::character varying[],
+    name character varying[] DEFAULT '{}'::character varying[],
+    act_type character varying[] DEFAULT '{}'::character varying[],
+    act_callsign character varying,
+    act_time timestamp without time zone,
+    frequency character varying,
+    mode character varying,
+    comments character varying,
+    duration integer,
+    dxcc character varying,
+    continent character varying,
+    is_qrp boolean,
+    post_id character varying,
+    location public.geometry(Point,4326),
+    created_at timestamp without time zone NOT NULL,
+    updated_at timestamp without time zone NOT NULL
+);
+
+
+--
+-- Name: consolidated_alerts_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.consolidated_alerts_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: consolidated_alerts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.consolidated_alerts_id_seq OWNED BY public.consolidated_alerts.id;
+
+
+--
 -- Name: consolidated_spots; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -747,7 +792,8 @@ CREATE TABLE public.consolidated_spots (
     is_portable boolean,
     is_qrp boolean,
     is_mobile boolean,
-    activator_raw_callsign character varying[] DEFAULT '{}'::character varying[]
+    activator_raw_callsign character varying[] DEFAULT '{}'::character varying[],
+    location public.geometry(Point,4326)
 );
 
 
@@ -2805,6 +2851,13 @@ ALTER TABLE ONLY public.comments ALTER COLUMN id SET DEFAULT nextval('public.com
 
 
 --
+-- Name: consolidated_alerts id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.consolidated_alerts ALTER COLUMN id SET DEFAULT nextval('public.consolidated_alerts_id_seq'::regclass);
+
+
+--
 -- Name: consolidated_spots id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -3266,6 +3319,14 @@ ALTER TABLE ONLY public.bands
 
 ALTER TABLE ONLY public.comments
     ADD CONSTRAINT comments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: consolidated_alerts consolidated_alerts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.consolidated_alerts
+    ADD CONSTRAINT consolidated_alerts_pkey PRIMARY KEY (id);
 
 
 --
@@ -4149,6 +4210,8 @@ CREATE UNIQUE INDEX unique_schema_migrations ON public.schema_migrations USING b
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261226082609'),
+('20261226064433'),
 ('20261220000803'),
 ('20261219220349'),
 ('20261218021711'),

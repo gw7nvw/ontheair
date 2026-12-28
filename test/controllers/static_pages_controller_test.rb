@@ -330,6 +330,6 @@ class StaticPagesControllerTest < ActionController::TestCase
     assert_match /7.09/, get_col_test(row, 5), "Correct frequency"
     assert_match /SSB/, get_col_test(row, 5), "Correct mode"
     row=get_row_test(table, 2)
-    assert_match /This is a comment/, get_col_test(row, 2), "Correct comment"
+    assert_match /This is a comment/, get_col_test(row, 1), "Correct comment"
   end
 end
