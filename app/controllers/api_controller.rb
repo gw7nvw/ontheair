@@ -236,7 +236,7 @@ class ApiController < ApplicationController
       .where("updated_at > ?", start_time)
       .select(
         :id,
-        "post_id as post_id",
+        "post_id[cardinality(post_id)] as s_post_id",
         "comments[cardinality(comments)] as s_comments",
         "created_at as referenced_time",
         "unnest(name) as s_name",
@@ -251,7 +251,7 @@ class ApiController < ApplicationController
 
       spots = ConsolidatedSpot.from(base_query, :consolidated_spots)
       spots = spots.where(s_act_type: act_type_array) if act_type_array.present?
-      spots = spots.where('post_id::integer >0') if !params[:include_external] #local posts have +ve id, external alerts have -ve id
+      spots = spots.where('s_post_id::integer >0') if !params[:include_external] #local posts have +ve id, external alerts have -ve id
 
       spots = spots.limit(200)
    
