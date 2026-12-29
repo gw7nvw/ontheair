@@ -563,6 +563,8 @@ class ApiController < ApplicationController
   def pnp_sites_by_class
     dxccs = [ "ZL", "VK" ]
     res = []
+    minor = false
+    minor = true if params[:minor]
     if params[:id].downcase == "shires"
       res = District.generate_pnp_sites(dxccs)
     elsif params[:id].downcase == "iota"
@@ -572,7 +574,7 @@ class ApiController < ApplicationController
       if asset_types and asset_types.count>0
         asset_type = asset_types.first
         where_query = asset_type.pnp_class.upcase
-        res = Asset.generate_pnp_sites(dxccs, where_query)
+        res = Asset.generate_pnp_sites(dxccs, where_query, file: nil, minor: minor)
       end
     end
     raw_json = res.to_json.gsub("/", '\\/')

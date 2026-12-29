@@ -1595,7 +1595,12 @@ ORDER BY id;
   # Create a pnp_format list of assets given the input filters
   # dxccs is an array of dxcc_prefix vallues
   # where_query is a where clause to append - muust start with AND
-  def Asset.generate_pnp_sites(dxccs, pnp_class_filter, file: nil)
+  def Asset.generate_pnp_sites(dxccs, pnp_class_filter, file: nil, minor: false)
+    minor_query=""
+    logger.debug "MINOR: #{minor}"
+    minor_query="and (a.minor is not true)" if minor==false
+    logger.debug "MINORQ: #{minor_query}"
+
     sql = %Q{
 WITH CombinedLinks AS (
   -- 1. Gather raw direction maps AND true mutual equivalents directly from the tables
@@ -1647,7 +1652,7 @@ WITH CombinedLinks AS (
   left join assets cda on cda.code = cd.contained_code
   left join asset_types cdat on cdat.name = cda.asset_type
   where a.country in (#{dxccs.map { |d| "'#{d}'" }.join(',')})
-    and a.is_active = true and (a.minor is not true)
+    and a.is_active = true #{minor_query}
     and (at.pnp_class = '#{pnp_class_filter}' or '#{pnp_class_filter}' = '')
   group by a.code
 ),
@@ -1678,7 +1683,7 @@ ProcessedAssets AS (
   left join states s on s.code = a.state
   left join CombinedLinks cl on cl.asset_code = a.code
   where a.country in (#{dxccs.map { |d| "'#{d}'" }.join(',')})
-    and a.is_active = true and (a.minor is not true)
+    and a.is_active = true #{minor_query}
     and (at.pnp_class = '#{pnp_class_filter}' or '#{pnp_class_filter}' = '')
 )
 -- 3. Final Output: Merge base fields with cleanly stripped ID keys
