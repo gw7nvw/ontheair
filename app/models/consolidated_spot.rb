@@ -156,11 +156,11 @@ sql = <<-SQL
          'actClass', f.chosen_class,#{' '}
          'actSiteID', f.code_array[array_position(f.spot_type_array, f.chosen_class)],
          'ID', f.code_array[array_position(f.spot_type_array, f.chosen_class)],
-         'altLocation', f.name_array[cardinality(name_array)],
+         'altLocation', f.name_array[array_position(f.spot_type_array, f.chosen_class)],
          'actLocation', CASE#{' '}
            WHEN f.chosen_class IN ('SOTA', 'SIOTA', 'SHIRES', 'ZLOTA')#{' '}
            THEN f.code_array[array_position(f.spot_type_array, f.chosen_class)]#{' '}
-           ELSE f.name_array[cardinality(name_array)]
+           ELSE f.name_array[array_position(f.spot_type_array, f.chosen_class)]
          END
        ) ||
        jsonb_strip_nulls(

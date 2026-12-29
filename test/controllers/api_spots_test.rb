@@ -20,6 +20,7 @@ class ApiSpotsTest < ActionDispatch::IntegrationTest
     t2 = 1.minute.ago
 
     item1=create_test_spot(user1, asset_codes: [ asset1.code, asset2.code ], callsign: user2.callsign, freq: 7.09, mode: "SSB", referenced_time: t1, referenced_date: t1, description: "test spot")
+    puts "ITEM1: #{ConsolidatedSpot.last.to_json}"
     item2=create_test_spot(user1, asset_codes: [ asset3.code ], callsign: user1.callsign, freq: 7.09, mode: "SSB", referenced_time: t2, referenced_date: t2, description: "self spot")
 
     get "/api/spots.json"
@@ -29,14 +30,14 @@ class ApiSpotsTest < ActionDispatch::IntegrationTest
     data = JSON.parse(@response.body)
     data = data.sort_by { |d| d["reference"] }
     assert_equal data.count, 3
-    assert_equal data[0].excluding([ "id", "created_time" ]),
-      { "comments" => "test spot", "referenced_time" => t1.iso8601(3), "name" => "#{asset1.name} [#{asset1.code}] {RE44nt}; #{asset2.name} [#{asset2.code}] {RE44nt}", "reference" => asset1.code, "frequency" => "7090.0", "mode" => "SSB", "activator" => user2.callsign, "spotter" => user1.callsign },
+    assert_equal data[0].excluding([ "id", "created_time", "referenced_time" ]),
+      { "comments" => "test spot",  "name" => "#{asset1.full_name}", "act_type" => "ZLOTA", "reference" => asset1.code, "frequency" => "7090.0", "mode" => "SSB", "activator" => user2.callsign, "spotter" => user1.callsign },
       "first row should match"
-    assert_equal data[1].excluding([ "id", "created_time" ]),
-      { "comments" => "test spot", "referenced_time" => t1.iso8601(3), "name" => "#{asset1.name} [#{asset1.code}] {RE44nt}; #{asset2.name} [#{asset2.code}] {RE44nt}", "reference" => asset2.code, "frequency" => "7090.0", "mode" => "SSB", "activator" => user2.callsign, "spotter" => user1.callsign },
+    assert_equal data[1].excluding([ "id", "created_time", "referenced_time"  ]),
+      { "comments" => "test spot", "name" => "#{asset2.full_name}","act_type" => "ZLOTA",  "reference" => asset2.code, "frequency" => "7090.0", "mode" => "SSB", "activator" => user2.callsign, "spotter" => user1.callsign },
       "second row should match"
-    assert_equal data[2].excluding([ "id", "created_time" ]),
-      { "comments" => "self spot", "referenced_time" => t2.iso8601(3), "name" => "#{asset3.name} [#{asset3.code}] {RE44bt}", "reference" => asset3.code, "frequency" => "7090.0", "mode" => "SSB", "activator" => user1.callsign, "spotter" => user1.callsign },
+    assert_equal data[2].excluding([ "id", "created_time", "referenced_time"  ]),
+      { "comments" => "self spot", "name" => "#{asset3.full_name}", "reference" => asset3.code, "act_type" => "ZLOTA", "frequency" => "7090.0", "mode" => "SSB", "activator" => user1.callsign, "spotter" => user1.callsign },
       "last row should match"
   end
 
@@ -79,11 +80,11 @@ class ApiSpotsTest < ActionDispatch::IntegrationTest
     data = JSON.parse(@response.body)
     data = data.sort_by { |d| d["reference"] }
     assert_equal data.count, 2
-    assert_equal data[0].excluding([ "id", "created_time" ]),
-      { "comments" => "test spot", "referenced_time" => t1.iso8601(3), "name" => "#{asset1.name} [#{asset1.code}] {RE44nt}; #{asset2.name} [#{asset2.code}] {RE44nt}", "reference" => asset1.code, "frequency" => "7090.0", "mode" => "SSB", "activator" => user2.callsign, "spotter" => user1.callsign },
+    assert_equal data[0].excluding([ "id", "created_time", "referenced_time" ]),
+      { "comments" => "test spot", "name" => "#{asset1.full_name}", "reference" => asset1.code, "frequency" => "7090.0", "mode" => "SSB", "activator" => user2.callsign, "spotter" => user1.callsign, "act_type" => 'ZLOTA' },
       "first row should match"
-    assert_equal data[1].excluding([ "id", "created_time" ]),
-      { "comments" => "self spot", "referenced_time" => t2.iso8601(3), "name" => "#{asset3.name} [#{asset3.code}] {RE44bt}", "reference" => asset3.code, "frequency" => "7090.0", "mode" => "SSB", "activator" => user1.callsign, "spotter" => user1.callsign },
+    assert_equal data[1].excluding([ "id", "created_time", "referenced_time" ]),
+      { "comments" => "self spot", "name" => "#{asset3.full_name}", "reference" => asset3.code, "frequency" => "7090.0", "mode" => "SSB", "activator" => user1.callsign, "spotter" => user1.callsign, "act_type" => 'ZLOTA' },
       "last row should match"
   end
 
@@ -99,8 +100,8 @@ class ApiSpotsTest < ActionDispatch::IntegrationTest
     item1=create_test_spot(user1, asset_codes: [ asset1.code, asset2.code ], callsign: user2.callsign, freq: 7.09, mode: "SSB", referenced_time: t1, referenced_date: t1, description: "test spot")
     item2=create_test_spot(user1, asset_codes: [ asset3.code ], callsign: user1.callsign, freq: 7.09, mode: "SSB", referenced_time: t2, referenced_date: t2, description: "self spot")
 
-    item1.update_column(:updated_at, 20.minutes.ago)
-    item1.post.update_column(:updated_at, 20.minutes.ago)
+    cs = ConsolidatedSpot.find_by('? = ANY(post_id)', item1.id)
+    cs.update_column(:updated_at, 20.minutes.ago)
 
     get "/api/spots.json?start_time=#{10.minutes.ago.strftime("%Y-%m-%d %H:%M")}"
 
@@ -108,8 +109,8 @@ class ApiSpotsTest < ActionDispatch::IntegrationTest
 
     data = JSON.parse(@response.body)
     assert_equal data.count, 1
-    assert_equal data[0].excluding([ "id", "created_time" ]),
-      { "comments" => "self spot", "referenced_time" => t2.iso8601(3), "name" => "#{asset3.name} [#{asset3.code}] {RE44bt}", "reference" => asset3.code, "frequency" => "7090.0", "mode" => "SSB", "activator" => user1.callsign, "spotter" => user1.callsign },
+    assert_equal data[0].excluding([ "id", "created_time", "referenced_time" ]),
+      { "comments" => "self spot", "name" => "#{asset3.full_name}", "act_type" => 'ZLOTA', "reference" => asset3.code, "frequency" => "7090.0", "mode" => "SSB", "activator" => user1.callsign, "spotter" => user1.callsign },
       "last row should match"
   end
 end

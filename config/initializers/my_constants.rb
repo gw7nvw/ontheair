@@ -32,8 +32,8 @@
   SIOTA_REGEX = /^VK-[a-zA-Z]{3}\d{1}/
   POTA_REGEX = /^[a-zA-Z0-9]{1,2}-\d{4,5}/
   WWFF_REGEX = /^\d{0,1}[a-zA-Z]{1,2}[fF]{2}-\d{4}/
-  SOTA_REGEX = /^\d{0,1}[a-zA-Z]{1,2}\d{0,1}\/[a-zA-Z]{2}-\d{3}/
-  HEMA_REGEX = /^\d{0,1}[a-zA-Z]{1,2}\d{0,1}\/H[a-zA-Z]{2}-\d{3}/
+  SOTA_REGEX = /\A(?:[0-9][A-Z][0-9]|[A-Z][0-9][A-Z]|[0-9]?[A-Z]{1,3}[0-9]?)\/[A-Z]{2}-(?:00[1-9]|0[1-9][0-9]|[1-9][0-9]{2}|XXX)\z/i
+  HEMA_REGEX = /\A(?:[0-9][A-Z][0-9]|[A-Z][0-9][A-Z]|[0-9]?[A-Z]{1,3}[0-9]?)\/H[A-Z]{2}-(?:00[1-9]|0[1-9][0-9]|[1-9][0-9]{2}|XXX)\z/i
   LLOTA_REGEX = /^[lL]{2}^\d{0,1}[a-zA-Z]-\d{4}/
   ILLW_REGEX = /^[A-Z]{2}\d{4}/
   AUSPARKS_REGEX = /AUS-\d{4,5}/

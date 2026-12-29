@@ -23,12 +23,8 @@ class ExternalAlert < ApplicationRecord
     ca.continent = self.continent
     aa = Asset.assets_from_code(self.code)
     a = aa.first
-    types = AssetType.find_by(name: a[:type])
-    if types then
-      type = types.pnp_class
-    else
-      type = Asset.self.get_pnp_class_from_code(code)
-    end
+    puts "CODE: #{code} #{a.to_json}"
+    type = a[:pnp_class] 
     ca.code = [self.code]
     ca.name = [a[:name]]
     ca.act_type = [type]
@@ -210,7 +206,7 @@ def self.fetch
            puts "ERROR: Create alert failed" if !result
         end
       rescue StandardError
-        puts "Failed to add an external alert with invalid formatting"
+        puts "Failed to add an external alert with invalid formatting #{alert[:code]}"
       end
     end
     puts ExternalAlert.count

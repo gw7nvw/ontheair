@@ -188,8 +188,10 @@ class Item < ActiveRecord::Base
     if !(post.asset_codes-cs.code).empty?
       as = Asset.assets_from_code(post.asset_codes.join(", "))
       types =  as.map { |a| a[:pnp_class] }
+      names =  as.map { |a| a[:asset]&.full_name || a[:code] }
+
       cs.code += post.asset_codes
-      cs.name += [ post.site ]
+      cs.name += names 
       cs.spot_type += types
     end
 

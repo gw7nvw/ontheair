@@ -106,7 +106,7 @@ class QrpSpotsTest < ActionDispatch::IntegrationTest
 
     cs = ConsolidatedSpot.last
     assert_equal ['POTA'], cs.spot_type
-    assert_equal ['NZ-0001 [NZ-0001]'], cs.name
+    assert_equal ['NZ-0001'], cs.name
     assert_equal ['NZ-0001'], cs.code
     assert_equal true, cs.is_qrp
 
@@ -120,7 +120,7 @@ class QrpSpotsTest < ActionDispatch::IntegrationTest
     assert_equal data.count, 1
     #
     assert_equal data[0].excluding([ "actId", "actTime", "altLocation" ]),
-      { "ID" => 'NZ-0001', "POTAID" => 'NZ-0001', "actFreq" => "7.09", "actMode" => "AM", "actClass" => "POTA", "actSiteID" => 'NZ-0001', "actSpoter" => 'ZL4NVW', "actCallsign" => 'ZL4TEST', "actComments" => "qrp POTA spot", "actLocation" => 'NZ-0001 [NZ-0001]'}
+      { "ID" => 'NZ-0001', "POTAID" => 'NZ-0001', "actFreq" => "7.09", "actMode" => "AM", "actClass" => "POTA", "actSiteID" => 'NZ-0001', "actSpoter" => 'ZL4NVW', "actCallsign" => 'ZL4TEST', "actComments" => "qrp POTA spot", "actLocation" => 'NZ-0001'}
   end
 
 end

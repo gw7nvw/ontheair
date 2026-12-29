@@ -36,7 +36,7 @@ class ApiPnpSpotTest < ActionDispatch::IntegrationTest
     assert_equal [ user1.callsign ], cs.callsign
     assert_equal "ZL4TEST", cs.activatorCallsign
     assert_equal [ asset1.code, asset2.code ].sort, cs.code.sort
-    assert_equal [ "#{asset1.name} [#{asset1.code}] {RE44nt}; #{asset2.name} [#{asset2.code}] {RE44nt}" ], cs.name
+    assert_equal [ asset1.full_name, asset2.full_name], cs.name
     assert_equal "7.0", cs.frequency
     assert_equal "SSB", cs.mode
     assert_match /#{user1.callsign}: test (.+)/, cs.comments.first
@@ -64,7 +64,7 @@ class ApiPnpSpotTest < ActionDispatch::IntegrationTest
     assert_equal [ user1.callsign ], cs.callsign
     assert_equal "ZL4TEST", cs.activatorCallsign
     assert_equal [ "ZL3/OT-288" ], cs.code
-    assert_equal [ "ZL3/OT-288 [ZL3/OT-288]" ], cs.name
+    assert_equal [ "ZL3/OT-288" ], cs.name
     assert_equal "7.0", cs.frequency
     assert_equal "SSB", cs.mode
     assert_match /#{user1.callsign}: test \*\[iPnP\] \(.+\)/, cs.comments.first
@@ -92,7 +92,7 @@ class ApiPnpSpotTest < ActionDispatch::IntegrationTest
     assert_equal [ user1.callsign ], cs.callsign
     assert_equal "ZL4TEST", cs.activatorCallsign
     assert_equal [ "ZL3/OT-288" ], cs.code
-    assert_equal [ "ZL3/OT-288 [ZL3/OT-288]" ], cs.name
+    assert_equal [ "ZL3/OT-288" ], cs.name
     assert_equal "7.0", cs.frequency
     assert_equal "SSB", cs.mode
     assert_match /ZL3TEST: test \[APSPOT\] \(.+\)/, cs.comments.first

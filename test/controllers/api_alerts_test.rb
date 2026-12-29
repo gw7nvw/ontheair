@@ -30,13 +30,13 @@ class ApiAlertsTest < ActionDispatch::IntegrationTest
     data = data.sort_by { |d| d["reference"] }
     assert_equal data.count, 3
     assert_equal data[0].excluding([ "id", "created_time" ]),
-      { "comments" => "This is a comment", "referenced_time" => t1.iso8601(3), "duration" => 1, "name" => "#{asset1.name} [#{asset1.code}] {RE44nt}; #{asset2.name} [#{asset2.code}] {RE44nt}", "reference" => asset1.code, "frequency" => "7090.0", "mode" => "SSB", "activator" => user2.callsign },
+      { "comments" => "This is a comment", "referenced_time" => t1.iso8601(3), "duration" => 1, "name" => "#{asset1.name}", "act_type" => "ZLOTA","reference" => asset1.code, "frequency" => "7090.0", "mode" => "SSB", "activator" => user2.callsign },
       "first row should match"
     assert_equal data[1].excluding([ "id", "created_time" ]),
-      { "comments" => "This is a comment", "referenced_time" => t1.iso8601(3), "duration" => 1, "name" => "#{asset1.name} [#{asset1.code}] {RE44nt}; #{asset2.name} [#{asset2.code}] {RE44nt}", "reference" => asset2.code, "frequency" => "7090.0", "mode" => "SSB", "activator" => user2.callsign },
+      { "comments" => "This is a comment", "referenced_time" => t1.iso8601(3), "duration" => 1, "name" => "#{asset2.name}","act_type" => "ZLOTA", "reference" => asset2.code, "frequency" => "7090.0", "mode" => "SSB", "activator" => user2.callsign },
       "second row should match"
     assert_equal data[2].excluding([ "id", "created_time" ]),
-      { "comments" => "This is a comment", "referenced_time" => t2.iso8601(3), "duration" => 1, "name" => "#{asset3.name} [#{asset3.code}] {RE44bt}", "reference" => asset3.code, "frequency" => "7090.0", "mode" => "SSB", "activator" => user1.callsign },
+      { "comments" => "This is a comment", "referenced_time" => t2.iso8601(3), "duration" => 1, "name" => "#{asset3.name}","act_type" => "ZLOTA", "reference" => asset3.code, "frequency" => "7090.0", "mode" => "SSB", "activator" => user1.callsign },
       "last row should match"
   end
 
@@ -61,10 +61,10 @@ class ApiAlertsTest < ActionDispatch::IntegrationTest
     data = data.sort_by { |d| d["reference"] }
     assert_equal data.count, 2
     assert_equal data[0].excluding([ "id", "created_time" ]),
-      { "comments" => "This is a comment", "referenced_time" => t1.iso8601(3), "duration" => 1, "name" => "#{asset1.name} [#{asset1.code}] {RE44nt}; #{asset2.name} [#{asset2.code}] {RE44nt}", "reference" => asset1.code, "frequency" => "7090.0", "mode" => "SSB", "activator" => user2.callsign },
+      { "comments" => "This is a comment", "referenced_time" => t1.iso8601(3), "duration" => 1, "name" => "#{asset1.name}", "act_type" => "ZLOTA", "reference" => asset1.code, "frequency" => "7090.0", "mode" => "SSB", "activator" => user2.callsign },
       "first row should match"
     assert_equal data[1].excluding([ "id", "created_time" ]),
-      { "comments" => "This is a comment", "referenced_time" => t2.iso8601(3), "duration" => 1, "name" => "#{asset3.name} [#{asset3.code}] {RE44bt}", "reference" => asset3.code, "frequency" => "7090.0", "mode" => "SSB", "activator" => user1.callsign },
+      { "comments" => "This is a comment", "referenced_time" => t2.iso8601(3), "duration" => 1, "name" => "#{asset3.name}", "act_type" => "ZLOTA", "reference" => asset3.code, "frequency" => "7090.0", "mode" => "SSB", "activator" => user1.callsign },
       "last row should match"
   end
 
@@ -80,10 +80,10 @@ class ApiAlertsTest < ActionDispatch::IntegrationTest
 
     item1=create_test_alert(user2, asset_codes: [ asset1.code, asset2.code ], callsign: user2.callsign, referenced_time: t1, freq: 7.09, mode: "SSB", duration: 1, description: "This is a comment")
     item2=create_test_alert(user1, asset_codes: [ asset3.code ], callsign: user1.callsign, referenced_time: t2, freq: 7.09, mode: "SSB", duration: 1, description: "This is a comment", do_not_lookup: true)
-    item1.update_column(:created_at, 20.minutes.ago)
-    item1.post.update_column(:created_at, 20.minutes.ago)
-    item1.update_column(:updated_at, 20.minutes.ago)
-    item1.post.update_column(:updated_at, 20.minutes.ago)
+    ca = ConsolidatedAlert.find_by(post_id: item1.id) 
+    ca.update_column(:created_at, 20.minutes.ago)
+    ca.update_column(:updated_at, 20.minutes.ago)
+
 
     get "/api/alerts.json?start_time=#{10.minutes.ago.strftime("%Y-%m-%d %H:%M")}"
 
@@ -92,7 +92,7 @@ class ApiAlertsTest < ActionDispatch::IntegrationTest
     data = JSON.parse(@response.body)
     assert_equal data.count, 1
     assert_equal data[0].excluding([ "id", "created_time" ]),
-      { "comments" => "This is a comment", "referenced_time" => t2.iso8601(3), "duration" => 1, "name" => "#{asset3.name} [#{asset3.code}] {RE44bt}", "reference" => asset3.code, "frequency" => "7090.0", "mode" => "SSB", "activator" => user1.callsign },
+      { "comments" => "This is a comment", "referenced_time" => t2.iso8601(3), "duration" => 1, "name" => "#{asset3.name}", "act_type" => "ZLOTA", "reference" => asset3.code, "frequency" => "7090.0", "mode" => "SSB", "activator" => user1.callsign },
       "row should match"
   end
 end
