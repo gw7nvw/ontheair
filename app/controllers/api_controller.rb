@@ -125,18 +125,18 @@ class ApiController < ApplicationController
       start_time=params[:start_time].to_time
     end
 
-      if params[:zlota_only] then
-        act_type_array = ['ZLOTA']
-      elsif params[:aus_only] then
-        act_type_array = ['SIOTA', 'AUSP', 'SANPCPA', 'KRMNPA']
-      elsif params[:act_type] then
-        act_type_arr = if params[:act_type].present?
-          requested = params[:act_type].split(",").map(&:strip)
-          AssetType.where(pnp_class: requested).pluck(:pnp_class)
-        else
-          []
-        end
+    if params[:zlota_only] then
+      act_type_array = ['ZLOTA']
+    elsif params[:aus_only] then
+      act_type_array = ['SIOTA', 'AUSP', 'SANPCPA', 'KRMNPA']
+    elsif params[:act_type] then
+      act_type_array = if params[:act_type].present?
+        requested = params[:act_type].split(",").map(&:strip)
+        AssetType.where(pnp_class: requested).pluck(:pnp_class).uniq
+      else
+        []
       end
+    end
 
     base_query = ConsolidatedAlert
       .select(
@@ -226,7 +226,7 @@ class ApiController < ApplicationController
       elsif params[:act_type] then
         act_type_array = if params[:act_type].present?
           requested = params[:act_type].split(",").map(&:strip)
-          AssetType.where(pnp_class: requested).pluck(:pnp_class)
+          AssetType.where(pnp_class: requested).pluck(:pnp_class).uniq
         else
           []
         end
