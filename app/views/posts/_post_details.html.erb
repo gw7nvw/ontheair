@@ -1,23 +1,24 @@
 
 <div class="bordered_box">
-   <div class="box_header">
+  <div class="box_header">
+    <% topic = @topic || @post.topic %>
       <p><div class="sectiontitle"><%=@post.title%></div>
       </p>
       <p>
       <%= link_to @post.updated_by_name, '/users/'+@post.updated_by_name,remote: true,  :id => 'user', :onclick => "linkHandler(event,'user')" %>
       <%=if @post.updated_at > @post.created_at then " updated in " else " posted in " end %> 
-      <%=if @post.topic then @post.topic.name else "??" end %> on 
+      <%=if topic then topic.name else "??" end %> on 
       <%=if @post.updated_at then @post.updated_at.in_time_zone(@tz.name).strftime("%Y-%m-%d") else "" end%>
       </p>
       <% if write_access? and (current_user.id==@post.created_by_id or current_user.is_admin) then %>
         <%=  link_to "Edit", '/posts/'+@post.id.to_s+'/edit', class: 'link_to', remote: true,  :id => 'edit', :onclick => "linkHandler(event,'edit')"%>
-        <%=  link_to "Reply", '/posts/new?topic_id='+@post.topic.id.to_s, class: 'link_to',remote: true,  :id => 'reply', :onclick => "linkHandler(event,'reply')"%>
+        <%=  link_to "Reply", '/posts/new?topic_id='+topic.id.to_s, class: 'link_to',remote: true,  :id => 'reply', :onclick => "linkHandler(event,'reply')"%>
         <%= link_to "Delete", '/posts/'+@post.id.to_s+'/delete', data: {confirm: "Delete post: Are you sure?"}, class: 'link_to', remote: true,  :id => 'delete', :onclick => "linkHandler(event,'delete')" %>
       <% end %>
 
       <% if @post.referenced_date then %>
         <p>
-          <b><%=if @post.callsign then @post.callsign.upcase+" " end%><%=@post.topic.name%><%if @post.referenced_date then %> on/from <%=@post.referenced_date.in_time_zone(@tz.name).strftime("%Y-%m-%d")%> <%=if @post.referenced_time then @post.referenced_time.in_time_zone(@tz.name).strftime("%H:%M") end%> (<%=@tz.name%>)<%end%><% if @post.duration then%> for <%=(@post.duration||1).to_s%> hour(s)<%end%></b>
+          <b><%=if @post.callsign then @post.callsign.upcase+" " end%><%=topic.name%><%if @post.referenced_date then %> on/from <%=@post.referenced_date.in_time_zone(@tz.name).strftime("%Y-%m-%d")%> <%=if @post.referenced_time then @post.referenced_time.in_time_zone(@tz.name).strftime("%H:%M") end%> (<%=@tz.name%>)<%end%><% if @post.duration then%> for <%=(@post.duration||1).to_s%> hour(s)<%end%></b>
 
         </p>
       <% end %>

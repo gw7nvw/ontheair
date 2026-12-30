@@ -7,6 +7,19 @@ class Item < ActiveRecord::Base
   MAX_SPOT_CONSOLIDATION_TIME = 15
   MAX_SPOT_LIFETIME = 60
   SPOT_TOPIC = 35
+
+  belongs_to :item, polymorphic: true, optional: true
+  # Map lowercase item_type strings in DB to actual Ruby model classes
+  def self.polymorphic_class_for(name)
+    case name.to_s
+    when "post"  then Post
+    when "image" then Image
+    when "file"  then Uploadedfile
+    when "topic" then Topic
+    else super
+    end
+  end
+
   after_save :after_save_actions
 
   def after_save_actions
@@ -21,6 +34,19 @@ class Item < ActiveRecord::Base
       t.last_updated = Time.now
       t.save
     end
+  end
+
+  # Keep existing helper methods working seamlessly using the preloaded association
+  def post
+    item if item_type == "post"
+  end
+
+  def image
+    item if item_type == "image"
+  end
+
+  def file
+    item if item_type == "file"
   end
 
   def comments
@@ -67,21 +93,6 @@ class Item < ActiveRecord::Base
     topic
   end
 
-  def file
-    file = (Uploadedfile.find_by_id(item_id) if item_type == "file")
-    file
-  end
-
-  def image
-    image = (Image.find_by_id(item_id) if item_type == "image")
-    image
-  end
-
-  def post
-    post = (Post.find_by_id(item_id) if item_type == "post")
-    post
-  end
-
   def topic
     Topic.find_by_id(topic_id)
   end
@@ -91,17 +102,7 @@ class Item < ActiveRecord::Base
   end
 
   def end_item
-    enditem = nil
-    if item_type == "file"
-      enditem = Uploadedfile.find_by_id(item_id)
-    elsif item_type == "image"
-      enditem = Image.find_by_id(item_id)
-    elsif item_type == "post"
-      enditem = Post.find_by_id(item_id)
-    elsif item_type == "topic"
-      enditem = Topic.find_by_id(item_id)
-    end
-    enditem
+    item
   end
   def create_consolidated_alert
     ca = ConsolidatedAlert.find_by(post_id: id)

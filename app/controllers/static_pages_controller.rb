@@ -14,7 +14,6 @@ class StaticPagesController < ApplicationController
 
       current_user.reload
     end
-    do_not_cache()
     home
   end
 

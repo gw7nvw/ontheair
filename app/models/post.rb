@@ -12,7 +12,10 @@ class Post < ActiveRecord::Base
                     url: "/system/:attachment/:id/:basename_:style.:extension"
 
   do_not_validate_attachment_file_type :image
-
+  belongs_to :creator, class_name: "User", foreign_key: :created_by_id, optional: true
+  belongs_to :updator, class_name: "User", foreign_key: :updated_by_id, optional: true
+  
+  
   with_options on: :user_submission do
     validate :freq_is_valid
   end
@@ -84,9 +87,12 @@ class Post < ActiveRecord::Base
   attr_accessor :location1
   require "htmlentities"
 
+  def created_by_name
+    @created_by_name ||= creator&.callsign || "Unknown" # keep your existing fallback
+  end
+
   def updated_by_name
-    user = User.find_by_id(updated_by_id)
-    user ? user.callsign : ""
+    @updated_by_name ||= updator&.callsign || "Unknown" # keep your existing fallback
   end
 
   def assets
@@ -150,7 +156,7 @@ class Post < ActiveRecord::Base
   end
 
   def topic
-    Topic.find_by_id(topic_id)
+    @parent_topic = Topic.find_by_id(topic_id)
   end
 
   def topic_id

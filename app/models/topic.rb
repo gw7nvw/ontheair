@@ -3,9 +3,7 @@
 # typed: false
 
 class Topic < ActiveRecord::Base
-  def items
-    Item.find_by_sql [ "select * from items where topic_id=" + id.to_s + " order by updated_at desc" ]
-  end
+  has_many :items
 
   def owner
     User.find_by_id(owner_id)

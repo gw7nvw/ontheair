@@ -14,7 +14,11 @@ class TopicsController < ApplicationController
     id = params[:id].to_i
     @topic = Topic.find_by_id(id)
     if @topic
-      @fullitems = Item.find_by_sql [ "select * from items where topic_id=" + id.to_s + " order by updated_at desc" ]
+      @fullitems = @topic.items
+               .includes(:item)
+               .order(updated_at: :desc)
+
+
       if params[:title]
         newitems = []
         @fullitems.each do |item|
@@ -23,6 +27,16 @@ class TopicsController < ApplicationController
         @fullitems = newitems
       end
       @items = @fullitems.paginate(per_page: 20, page: params[:page])
+
+      # app/controllers/topics_controller.rb (in #show)
+      posts = @items.filter_map(&:post)
+
+      ActiveRecord::Associations::Preloader.new(
+        records: posts,
+        associations: [ :creator, :updator ]
+      ).call if posts.any?
+ 
+      Asset.preload_codes(posts.flat_map(&:asset_codes).compact.uniq)
 
       watchers = UserTopicLink.where(topic_id: id)
       @watch_count = watchers.count
