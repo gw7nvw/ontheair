@@ -416,7 +416,7 @@ class Post < ActiveRecord::Base
           'frequency': (freq.to_f * 1000).to_s,
           'reference': region.upcase + "-" + subcode,
           'mode': mode.upcase,
-          'source': "Web",
+          'source': "ontheair.nz",
           'comments': description
         }
 
