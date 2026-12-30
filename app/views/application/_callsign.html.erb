@@ -1,15 +1,14 @@
-<%user=User.find_by_full_callsign((this_callsign||"").strip)%>
-<% if !user or !(user&.is_machine==true) %>
-  <span title="<%=DxccPrefix.name_from_call((this_callsign||"").upcase.strip)%>">
-<% else %>
-  <span>
-<% end %>
+<% raw_call = this_callsign.to_s.strip.upcase %>
+<% base_call = User.remove_call_suffix(raw_call) %>
+<% user = User.find_by_full_callsign(raw_call) %>
+<% is_machine = user&.is_machine? || MACHINE_CALLSIGNS.include?(raw_call) %>
 
-   <% if user and !(user&.is_machine==true) then %>
-     <%=link_to (this_callsign||"").upcase, "users/"+user.callsign, remote: true,  :id => 'link', :onclick => "linkHandler(event,'link')" %>
-   <% elsif user&.is_machine==true or ["ZLOTA","PNP","SMS","APSPOT"].include?((this_callsign||"").upcase.strip) then %>
-     <%=(this_callsign||"").upcase.strip%>
-   <% else%>
-     <%=link_to (this_callsign||"").upcase.strip, 'https://qrz.com/db/'+(User.remove_call_suffix(this_callsign||"").upcase.strip), target: "_blank", class: "non_member" %>&nbsp;<img src="/icons/external-link-symbol-12.png">
-   <% end %>
+<span<% unless is_machine %> title="<%= DxccPrefix.name_from_call(raw_call) %>"<% end %>>
+  <% if user && !is_machine %>
+    <%= link_to raw_call, "/users/#{user.callsign}", remote: true, id: "link", onclick: "linkHandler(event,'link')" %>
+  <% elsif is_machine %>
+    <%= raw_call %>
+  <% else %>
+    <%= link_to raw_call, "https://qrz.com/db/#{base_call}", target: "_blank", rel: "noopener", class: "non_member" %>&nbsp;<img src="/icons/external-link-symbol-12.png" alt="">
+  <% end %>
 </span>

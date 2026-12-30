@@ -1,0 +1,12 @@
+    <div class="sectiontitle_bold">Logged here:</div>
+    <div class="erow">
+      <% logs = @asset.logs %>
+      <% if logs.any? then %>
+        <%=@asset.activation_count.to_s+" Activations "%>
+      <% end %>
+      <% if @asset.contact_count>0 then %>
+        <%=@asset.contact_count.to_s+" Contacts "%>
+      <% end %>
+      <p><i>Sign in to view logs and cantacts</i></p>
+    </div>
+

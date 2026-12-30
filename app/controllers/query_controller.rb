@@ -49,7 +49,7 @@ class QueryController < ApplicationController
     end
     asset_type = "all" if !asset_type || (asset_type == "")
 
-    @asset_type = AssetType.find_by(name: asset_type)
+    @asset_type = AssetType.cached_by_name(asset_type)
     @assets = unless @searchtext.blank?
                 Asset.find_by_sql [ "select * from assets where " + whereclause + " and (unaccent(lower(name)) like '%%" + @searchtext.downcase + "%%' or lower(code) like '%%" + @searchtext.downcase + "%%') order by name limit 40" ]
     else

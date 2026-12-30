@@ -4,6 +4,7 @@ class Asset < ApplicationRecord
   include AssetGisTools
   include AssetImportTools
   include AssetConsoleTools
+  include AssetCacheExpirer
 
   validates :code, presence: true, uniqueness: true
   validates :name, presence: true
@@ -26,6 +27,43 @@ class Asset < ApplicationRecord
   SIOTA_ASSET_URL = "https://www.silosontheair.com/silos/#"
   ILLW_ASSET_URL = "https://illw.net"
   AUSPARKS_ASSET_URL = "https://ausparks.com/park.php?ref="
+
+  GEOMETRY_COLUMNS = %w[boundary az_boundary boundary_simplified boundary_very_simplified boundary_quite_simplified].freeze
+
+  scope :without_boundaries, -> {
+    select(column_names - GEOMETRY_COLUMNS)
+  }
+
+  ################################################################
+  # Cchcing
+  # ##############################################################
+  
+  def self.preload_codes(codes)
+    clean_codes = codes.flatten.compact.uniq
+    missing = clean_codes - Current.assets_by_code.keys
+    return if missing.empty?
+  
+    assets = Asset.without_boundaries.where(code: missing)
+                  .or(Asset.without_boundaries.where(old_code: missing))
+  
+    assets.each do |asset|
+      Current.assets_by_code[asset.code] = asset if missing.include?(asset.code)
+      Current.assets_by_code[asset.old_code] = asset if asset.old_code.present? && missing.include?(asset.old_code)
+    end
+
+    # Cache nil for external codes (e.g. non-ZL references) so they don't re-query
+    missing.each { |c| Current.assets_by_code[c] ||= nil }
+  end
+
+  def self.find_cached_by_code(code)
+    return nil if code.blank?
+
+    cache = Current.assets_by_code
+    return cache[code] if cache.key?(code)
+
+    cache[code] = Asset.without_boundaries.find_by(code: code) ||
+                Asset.without_boundaries.find_by(old_code: code)
+  end
 
   ################################################################
   # Pre- and Post save callbacks
@@ -270,8 +308,8 @@ class Asset < ApplicationRecord
 
   # AssetType
   def type
-    type = AssetType.find_by(name: asset_type)
-    type ||= AssetType.find_by(name: "all")
+    type = AssetType.cached_by_name(asset_type)
+    type ||= AssetType.cached_by_name("all")
     type
   end
 
@@ -406,28 +444,16 @@ class Asset < ApplicationRecord
     ].join
   end
 
-  # simplified boundary with downscaling big assets (and detail/accuracy for small assets)
   def boundary_simple
-    pp = Asset.find_by_sql [ "select id, ST_NPoints(boundary) as numpoints from assets where id=" + id.to_s ]
-    if pp
-      lenfactor = Math.sqrt((pp.first["numpoints"] || 0) / 10_000)
-      rnd = 0.000002 * 10**lenfactor
-      boundarys = Asset.find_by_sql [ 'select id, ST_AsText(ST_Simplify("boundary", ' + rnd.to_s + ')) as "boundary" from assets where id=' + id.to_s ]
-      boundary = boundarys.first.boundary
-      boundary
-    end
+    return @boundary_simple if defined?(@boundary_simple)
+
+    @boundary_simple = simplified_wkt_for("boundary")
   end
 
-  # simplified az boundary with downscaling big assets (and detail/accuracy for small assets)
   def az_boundary_simple
-    pp = Asset.find_by_sql [ "select id, ST_NPoints(az_boundary) as numpoints from assets where id=" + id.to_s ]
-    if pp
-      lenfactor = Math.sqrt((pp.first["numpoints"] || 0) / 10_000)
-      rnd = 0.000002 * 10**lenfactor
-      boundarys = Asset.find_by_sql [ 'select id, ST_AsText(ST_Simplify("az_boundary", ' + rnd.to_s + ')) as "boundary" from assets where id=' + id.to_s ]
-      boundary = boundarys.first.boundary
-      boundary
-    end
+    return @az_boundary_simple if defined?(@az_boundary_simple)
+
+    @az_boundary_simple = simplified_wkt_for("az_boundary")
   end
 
   # name of distirct (without getting it's boundary)
@@ -492,53 +518,18 @@ class Asset < ApplicationRecord
 
 
   # NZTM coordinates: x
+  # NZTM coordinates: x
   def x
-    if Projection.find_by_id(2193) then srs=2193 else srs=4326 end
-    if location
-      if within_nztm_bounds?(location)
-        fromproj4s = Projection.find_by_id(4326).proj4
-        toproj4s = Projection.find_by_id(srs).proj4
-
-        # 2. Safety check: ensure '+type=crs' is appended to satisfy modern PROJ libraries
-        fromproj4s += " +type=crs" unless fromproj4s.include?("+type=crs")
-        toproj4s   += " +type=crs" unless toproj4s.include?("+type=crs")
-
-        fromproj = RGeo::CoordSys::Proj4.new(fromproj4s)
-        toproj = RGeo::CoordSys::Proj4.new(toproj4s)
-
-        xyarr = RGeo::CoordSys::Proj4.transform_coords(fromproj, toproj, location.x, location.y)
-        xyarr[0]
-      else
-        location.x
-      end
-    end
+    nztm_coords&.first
   end
 
   # NZTM coordinates: y
   def y
-    if Projection.find_by_id(2193) then srs=2193 else srs=4326 end
-    if location
-      if within_nztm_bounds?(location)
-        fromproj4s = Projection.find_by_id(4326).proj4
-        toproj4s = Projection.find_by_id(srs).proj4
-
-        # 2. Safety check: ensure '+type=crs' is appended to satisfy modern PROJ libraries
-        fromproj4s += " +type=crs" unless fromproj4s.include?("+type=crs")
-        toproj4s   += " +type=crs" unless toproj4s.include?("+type=crs")
-
-        fromproj = RGeo::CoordSys::Proj4.new(fromproj4s)
-        toproj = RGeo::CoordSys::Proj4.new(toproj4s)
-
-        xyarr = RGeo::CoordSys::Proj4.transform_coords(fromproj, toproj, location.x, location.y)
-        xyarr[1]
-      else
-        location.y
-      end
-    end
+    nztm_coords&.last
   end
 
   def first_activated
-     #    cs = Contact.find_by_sql [' select * from contacts where ? = ANY(asset1_codes) or ? = ANY(asset2_codes) or ? = ANY(asset1_codes) or ? = ANY(asset2_codes)order by date, time limit 1 ', code, code, old_code, old_code]
+    #    cs = Contact.find_by_sql [' select * from contacts where ? = ANY(asset1_codes) or ? = ANY(asset2_codes) or ? = ANY(asset1_codes) or ? = ANY(asset2_codes)order by date, time limit 1 ', code, code, old_code, old_code]
      cs = Contact.find_by_sql [ '
         (SELECT * FROM contacts WHERE ?::varchar = ANY(asset1_codes) ORDER BY date, time LIMIT 1)
         UNION ALL
@@ -547,8 +538,9 @@ class Asset < ApplicationRecord
         (SELECT * FROM contacts WHERE ?::varchar = ANY(asset1_codes) ORDER BY date, time LIMIT 1)
         UNION ALL
         (SELECT * FROM contacts WHERE ?::varchar = ANY(asset2_codes) ORDER BY date, time LIMIT 1)
-        ORDER BY date, time
+        ORDER BY date, time 
         LIMIT 1; ', code, code, old_code, old_code ]
+
 
     if cs && (cs.count > 0)
       c = cs.first
@@ -594,49 +586,22 @@ class Asset < ApplicationRecord
     #    count
   end
 
-  def activators_old
-    if old_code and old_code.length>0 then
-      cals1 = Contact.where("? = ANY(asset1_codes) or ? = ANY(asset1_codes)", code, old_code)
-      cals2 = Contact.where("? = ANY(asset2_codes) or ? = ANY(asset2_codes)", code, old_code)
-    else
-      cals1 = Contact.where("? = ANY(asset1_codes)", code)
-      cals2 = Contact.where("? = ANY(asset2_codes)", code)
-    end
-    ids1 = cals1.map { |cal| User.find_by_callsign_date(cal.callsign1, cal.date).try(:id) }
-    ids2 = cals2.map { |cal| User.find_by_callsign_date(cal.callsign2, cal.date).try(:id) }
-    ids = ids1 + ids2
-    User.where(id: ids).order(:callsign)
-  end
-
   def activators
     # For activators: asset1 -> callsign1, asset2 -> callsign2
     fetch_associated_users(primary_callsign: :callsign1, secondary_callsign: :callsign2)
   end
 
   def external_activators
-    cals = ExternalActivation.where(summit_code: code)
-    callsigns = cals.map { |cal| cal.callsign if cal }
+    callsigns = ExternalActivation.where(summit_code: code).distinct.pluck(:callsign).compact
+    return User.none if callsigns.empty?
+
     User.where(callsign: callsigns).order(:callsign)
   end
 
   def activators_including_external
-    users = external_activators + activators
-    users.uniq.sort_by(&:callsign)
+    @activators_including_external ||= (external_activators + activators).uniq.sort_by(&:callsign)
   end
 
-  def chasers_old
-    if old_code and old_code.length>0 then
-      cals = Contact.where("? = ANY(asset1_codes) or ? = ANY(asset1_codes)", code, old_code)
-      cals2 = Contact.where("? = ANY(asset2_codes) or ? = ANY(asset2_codes)", code, old_code)
-    else
-      cals = Contact.where("? = ANY(asset1_codes)", code)
-      cals2 = Contact.where("? = ANY(asset2_codes)", code)
-    end
-    callsigns1 = cals.map { |cal| User.find_by_callsign_date(cal.callsign2, cal.date).try(:callsign) }
-    callsigns2 = cals2.map { |cal| User.find_by_callsign_date(cal.callsign1, cal.date).try(:callsign) }
-    callsigns = callsigns1 + callsigns2
-    User.where(callsign: callsigns).order(:callsign)
-  end
 
   def chasers
     # For chasers: asset1 -> callsign2, asset2 -> callsign1
@@ -644,14 +609,14 @@ class Asset < ApplicationRecord
   end
 
   def external_chasers
-    cals = ExternalChase.where(summit_code: code)
-    callsigns = cals.map(&:callsign)
+    callsigns = ExternalChase.where(summit_code: code).distinct.pluck(:callsign).compact
+    return User.none if callsigns.empty?
+
     User.where(callsign: callsigns).order(:callsign)
   end
 
   def chasers_including_external
-    users = external_chasers + chasers
-    users.uniq.sort_by(&:callsign)
+    @chasers_including_external ||= (external_chasers + chasers).uniq.sort_by(&:callsign)
   end
 
   #############################################################
@@ -738,27 +703,28 @@ class Asset < ApplicationRecord
   ########################################################
 
   # Asset list for all assets containing us
+# Asset list for all assets containing us
   def contained_by_assets
-    Asset.find_by_sql [ " select a.* from asset_links al inner join assets a on a.code=al.containing_code where al.contained_code = '#{code}' and a.is_active=true " ]
+    @contained_by_assets ||= Asset.without_boundaries
+      .joins("INNER JOIN asset_links al ON assets.code = al.containing_code")
+      .where(is_active: true)
+      .where("al.contained_code = ?", code)
+       .to_a
   end
 
   # Asset names for all assets containing us
   def contained_by_names
-    Asset.find_by_sql [ " select a.name, a.code, a.safecode from asset_links al inner join assets a on a.code=al.containing_code where al.contained_code = '#{code}' and a.is_active=true " ]
+    contained_by_assets
   end
 
   # Asset types for all assets containing us
   def contained_by_classes
-    als = AssetLink.where(contained_code: code)
-    acs = als.map { |al| al.child.asset_type }
-    acs.uniq
+    contained_by_assets.map(&:asset_type).uniq
   end
 
   # return assets containing this asset that match specified type
   def contained_by_by_type(asset_type)
-    als = AssetLink.where(contained_code: code)
-    codes = als.map(&:containing_code)
-    Asset.where(code: codes, asset_type: asset_type, is_active: true)
+    contained_by_assets.select { |a| a.asset_type == asset_type }
   end
 
   ########################################################
@@ -767,16 +733,16 @@ class Asset < ApplicationRecord
 
   # Asset list (assets we contain)
   def contains_assets
-    Asset.joins("INNER JOIN asset_links al ON assets.code = al.contained_code")
-       .where(al: { containing_code: code }, assets: { is_active: true })
-       .order(:asset_type, :code)
+    @contains_assets ||= Asset.without_boundaries
+      .joins("INNER JOIN asset_links al ON assets.code = al.contained_code")
+      .where(al: { containing_code: code }, assets: { is_active: true })
+      .order(:asset_type, :code)
+      .to_a
   end
 
   # Asset type list (assets we contain)
   def contains_classes
-    als = AssetLink.where(containing_code: code)
-    acs = als.map { |al| if al.parent then al.parent.asset_type else "unknown" end }
-    acs.uniq
+    contains_assets.map { |a| a.asset_type.presence || "unknown" }.uniq
   end
 
   ######################################################
@@ -811,8 +777,7 @@ class Asset < ApplicationRecord
           asset = { asset: nil, code: nil, name: nil, url: nil, external: nil, type: nil }
           next unless code
           code = code.upcase
-          a = Asset.find_by(code: code.split(" ")[0])
-          a ||= Asset.find_by(old_code: code.split(" ")[0])
+          a = Asset.find_cached_by_code(code.split(" ")[0])
 
           # Assets listed on ontheair.nz - look up in db
           if a
@@ -971,7 +936,7 @@ class Asset < ApplicationRecord
       a = aa.first
       if a
         if a && a[:type] && (a[:external] == false)
-          ac = AssetType.find_by(name: a[:type])
+          ac = AssetType.cached_by_name(a[:type])
           pnp_class = ac.pnp_class
         elsif a[:title][0..3] == "WWFF" then pnp_class = "WWFF"
         elsif a[:title][0..3] == "POTA" then pnp_class = "POTA"
@@ -992,7 +957,7 @@ class Asset < ApplicationRecord
     aa.each do |a|
       if a
         if a && a[:type] && (a[:external] == false)
-          ac = AssetType.find_by(name: a[:type])
+          ac = AssetType.cached_by_name(a[:type])
           pnp_class = ac.pnp_class
         elsif a[:title][0..3] == "WWFF" then pnp_class = "WWFF"
         elsif a[:title][0..3] == "POTA" then pnp_class = "POTA"
@@ -1833,10 +1798,62 @@ end
 
 private
 
+def nztm_coords
+  return @nztm_coords if defined?(@nztm_coords)
+
+  @nztm_coords = compute_nztm_coords
+end
+
+def compute_nztm_coords
+  return nil unless location
+  return [ location.x, location.y ] unless within_nztm_bounds?(location)
+
+  fromproj, toproj = self.class.nztm_projections
+  return [ location.x, location.y ] unless fromproj && toproj
+
+  RGeo::CoordSys::Proj4.transform_coords(fromproj, toproj, location.x, location.y)
+end
+
+def self.nztm_projections
+  @nztm_projections ||= begin
+    p4326 = Projection.find_by(id: 4326)&.proj4
+    p2193 = Projection.find_by(id: 2193)&.proj4
+
+    if p4326 && p2193
+      p4326 = "#{p4326} +type=crs" unless p4326.include?("+type=crs")
+      p2193 = "#{p2193} +type=crs" unless p2193.include?("+type=crs")
+      [ RGeo::CoordSys::Proj4.new(p4326), RGeo::CoordSys::Proj4.new(p2193) ]
+    else
+      [ nil, nil ]
+    end
+  end
+end
+
+def simplified_wkt_for(column_name)
+  allowed = %w[boundary az_boundary]
+  raise ArgumentError, "Invalid column" unless allowed.include?(column_name)
+
+  sql = <<~SQL.squish
+    SELECT ST_AsText(
+      ST_Simplify(
+        #{column_name},
+        0.000002 * POWER(10, SQRT(COALESCE(ST_NPoints(#{column_name}), 0) / 10000.0))
+      )
+    ) AS wkt
+    FROM assets
+    WHERE id = ?
+      AND #{column_name} IS NOT NULL
+  SQL
+
+  self.class.connection.select_value(
+    self.class.sanitize_sql_array([sql, id])
+  )
+end
+
 # used by activators and chasers to get user ids from contacts via user_callsign and date
 def fetch_associated_users(primary_callsign:, secondary_callsign:)
   # 1. Build an array of the codes we are searching for
-  search_codes = [ code, old_code ].reject(&:blank?)
+  search_codes = [ code, old_code ].reject(&:blank?).uniq
   return User.none if search_codes.empty?
 
   # 2. Build the dynamic UNION query swapping columns based on the parameters passed
@@ -1850,6 +1867,7 @@ def fetch_associated_users(primary_callsign:, secondary_callsign:)
   lookup_pairs = Contact.find_by_sql([ union_query, search_codes, search_codes ])
                         .map { |c| [ c.callsign, c.date ] }
                         .reject { |callsign, _date| callsign.blank? }
+                        .uniq
 
   return User.none if lookup_pairs.empty?
 

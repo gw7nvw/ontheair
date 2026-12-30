@@ -1,0 +1,23 @@
+      <div id="editlinks" style="display:none">
+        <%= form_for @newlink, remote: true, :html => {:name => 'linkform'} do |f| %>
+          <table>
+            <% @asset.web_links.each do |awl| %>
+              <tr>
+                <td><%= awl.web_link_class.display_name %></td>
+                <td><%= link_to awl.url, awl.url, :target=>"_blank"%></td>
+                <td><%=  link_to "Delete", '/asset_web_links/'+awl.id.to_s+'/delete', class: "btn btn-small btn-primary", remote: true, :onclick => "linkHandler(event,'delete')" %></td>
+              </tr>
+            <% end %>
+
+            <tr>
+              <td>
+                <%= f.hidden_field :asset_code %>
+                <%= f.collection_select( :link_class, WebLinkClass.all.order(:name), :name, :display_name) %>
+              </td>
+              <td> <%=f.text_field :url %></td>
+              <td> <%= f.submit 'Add', class: "btn btn-small btn-primary btn-hightlight" %> </td>
+            </tr>
+          </table>
+        <% end %>
+      </div>
+

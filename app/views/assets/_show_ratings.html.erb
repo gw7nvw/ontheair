@@ -1,0 +1,47 @@
+    <%= form_for @myrating, remote: true, url: '/assets/'+@asset.safecode+'/rate', :html => {:name => 'ratingform'} do |f| %>
+
+      <div class="erow">
+        <div class="sectiontitle_bold"><%=if @rating_count>0 then @rating_count.to_s+" " else "" end %>Ratings:</div>&nbsp;
+      </div>
+      <% if signed_in? %>
+        <%= link_to "("+(if @myrating.id then "Edit" else "Add" end)+" yours)", '#', class: 'link_to', :id => 'edit', :onclick => "showratings(); return(false)"%>
+      <%end%>
+
+      <% if @rating_count == 0 %>
+        <i>No-one has rated this location - be the first!</i>
+      <% end %>
+      <div class="erow">
+        <div class="rowtitle"><%= "Nice Location:" %></div>
+        <div class="rowtext">
+          <% @nice_score.to_i.times do %> <img src="/icons/gold-star.png"> <% end %><% (9-@nice_score).to_i.times do %> <img src="/icons/grey-star.png"> <% end %>
+        </div>
+      </div>
+      <% if signed_in? %>
+        <div class="erow" id="showratings1" style="display:none">
+          <div class="rowtitle"></div>
+          <div class="rowtext" style="width:242px"><%= f.text_field :nice_score, id: 'nice_score', type: 'range', min: "1", max: "9", value: @myrating.nice_score %></div>
+        </div>
+      <% end %>
+      <div class="erow">
+        <div class="rowtitle"><%= "Easy Access:" %></div>
+        <div class="rowtext">
+          <% @accessibility_score.to_i.times do %> <img src="/icons/gold-star.png"> <% end %><% (9-@accessibility_score).to_i.times do %> <img src="/icons/grey-star.png"> <% end %>
+        </div>
+      </div>
+      <% if signed_in? %>
+        <div class="erow" id="showratings2" style="display:none">
+          <div class="rowtitle"></div>
+          <div class="rowtext" style="width:242px"><%= f.text_field :accessibility_score, id: 'accessibility_score', type: 'range', min: "1", max: "9", value: @myrating.accessibility_score %></div>
+        </div>
+      <% end %>
+
+      <% if signed_in? %>
+        <div class="erow" id="showratings3" style="display:none">
+          <%= f.submit 'Rate', class: "btn btn-small btn-primary btn-hightlight" %>
+          <% if @myrating and @myrating.id %>
+            <%=  link_to "Delete", '/assets/'+@asset.safecode+'/derate', class: "btn btn-small btn-primary", remote: true, :onclick => "linkHandler(event,'derate')" %>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+

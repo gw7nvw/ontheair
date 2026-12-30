@@ -2,35 +2,60 @@
 
 # typed: false
 
-class DxccPrefix < ActiveRecord::Base
-  def continent
-    Continent.find_by(code: continent_code)
+class DxccPrefix < ApplicationRecord
+  belongs_to :continent, foreign_key: :continent_code, primary_key: :code, optional: true
+
+  after_commit { self.class.clear_cache! }
+
+  def self.prefix_lookup
+    @prefix_lookup ||= includes(:continent).each_with_object({}) do |row, hash|
+      next if row.prefix.blank?
+
+      clean_prefix = row.prefix.upcase
+      continent_name = row.continent&.name
+      label = continent_name.present? ? "#{row.name} (#{continent_name})" : row.name
+
+      hash[clean_prefix] = {
+        record: row,
+        label: label,
+        continent_code: row.continent_code.to_s
+      }
+    end
+  end
+
+  # Call this in an after_save / after_destroy callback if an admin ever edits prefixes
+  def self.clear_cache!
+    @prefix_lookup = nil
+    @max_prefix_length = nil
+  end
+
+  def self.lookup_entry(callsign)
+    clean = callsign.to_s.upcase.gsub(/[^A-Z0-9\/]/, "")
+    return nil if clean.empty?
+
+    table = prefix_lookup
+    @max_prefix_length ||= table.keys.map(&:length).max || 0
+
+    # Walk down from longest possible prefix to 1 char (matches ORDER BY length(prefix) DESC LIMIT 1)
+    max_len = [ clean.length, @max_prefix_length ].min
+    max_len.downto(1) do |len|
+      entry = table[clean[0, len]]
+      return entry if entry
+    end
+
+    nil
   end
 
   def self.from_call(callsign)
-    callsign=callsign.gsub(/[^a-zA-Z0-9\/]/, "")
-    p = DxccPrefix.find_by_sql [ "select * from dxcc_prefixes where '#{callsign}' like CONCAT(prefix,'%%') order by length(prefix) desc limit 1;" ]
-    p ? p.first : nil
+    lookup_entry(callsign)&.fetch(:record)
   end
 
   def self.name_from_call(callsign)
-    p = from_call(callsign)
-    name = if p
-             p.name + " (" + p.continent.name + ")"
-    else
-             "Unrecognised callsign prefix"
-    end
-    name
+    lookup_entry(callsign)&.fetch(:label) || "Unrecognised callsign prefix"
   end
 
   def self.continent_from_call(callsign)
-    p = from_call(callsign)
-    name = if p
-             p.continent_code
-    else
-             ""
-    end
-    name
+    lookup_entry(callsign)&.fetch(:continent_code) || ""
   end
 
   def code_name

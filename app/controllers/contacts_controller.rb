@@ -49,7 +49,7 @@ class ContactsController < ApplicationController
       whereclause = whereclause + " and ('" + params[:whochased].tr("_", "/") + "'=ANY(asset2_codes) and (callsign2='" + @callsign + "'))"
     elsif  params[:class] && (params[:class] != "all")
       @class=params[:class]
-      asset_type=AssetType.find_by(name: @class)
+      asset_type=AssetType.cached_by_name(@class)
       if asset_type then
         class_prefix=asset_type.like_pattern
       else

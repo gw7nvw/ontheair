@@ -1,0 +1,32 @@
+  <div class="erow" id="location">
+    <div class="rowtitle"><%= "Location" %></div>
+    <% if @asset.country == 'ZL'  %>
+      <% round = 0 %>
+      <% proj = 'NZTM2000' %>
+      <% if @asset.x and @asset.y %>
+        <div class="rowtext"> <%= proj+": "+@asset.x.round(round).to_s+", "+@asset.y.round(round).to_s %><% if @asset.altitude and @asset.altitude>0 %><%=" (alt: "+@asset.altitude.to_s+"m)"%> <% end %> </div>
+      <% end %>
+          </div> <div class="erow" id="location2"><div class="rowtitle">&nbsp;</div>
+    <% end %>
+    <% round = 4 %>
+    <% proj = 'WGS' %>
+    <% if @asset.location and @asset.location.x and @asset.location.y %>
+      <div class="rowtext"> <%= proj+": "+@asset.location.x.round(round).to_s+", "+@asset.location.y.round(round).to_s %><% if @asset.altitude and @asset.altitude>0 %><%=" (alt: "+@asset.altitude.to_s+"m)"%> <% end %> </div>
+    <% end %>
+
+  </div>
+
+  <div class="erow" id="maidenhead">
+    <div class="rowtitle"><%= "Maidenhead" %></div>
+    <% if @asset.location and @asset.location.x and @asset.location.y %>
+      <div class="rowtext"> <%= @asset.maidenhead %> </div>
+    <% end %>
+  </div>
+
+  <% if @asset.area then %>
+    <div class="erow" id="area">
+      <div class="rowtitle"><%= "Area" %></div>
+      <div class="textext"><%= (@asset.area/10000).round(2).to_s + " ha"%></div>
+    </div>
+  <% end %>
+

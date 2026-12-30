@@ -3,6 +3,8 @@
 # typed: false
 
 class Contact < ActiveRecord::Base
+  include AssetCacheExpirer
+
   after_initialize :set_defaults, unless: :persisted?
   # The set_defaults will only work if the object is new
   attr_accessor :timetext
@@ -109,25 +111,25 @@ class Contact < ActiveRecord::Base
   end
 
   # convert contact.date to user's selected timezone
-  def localdate(current_user)
+  def localdate(user)
     t = nil
-    tz = current_user ? Timezone.find_by_id(current_user.timezone) : Timezone.find_by(name: "UTC")
+    tz = Timezone.for_user(user)
     t = time.in_time_zone(tz.name).strftime("%Y-%m-%d") if time
     t
   end
 
   # convert contact.time to user's selected timezone
-  def localtime(current_user)
+  def localtime(user)
     t = nil
-    tz = current_user ? Timezone.find_by_id(current_user.timezone) : Timezone.find_by(name: "UTC")
+    tz = Timezone.for_user(user)
     t = time.in_time_zone(tz.name).strftime("%H:%M") if time
     t
   end
 
   # text name for user's timezone, defaulting to UTC if no user
-  def localtimezone(current_user)
+  def localtimezone(user)
     t = nil
-    tz = current_user ? Timezone.find_by_id(current_user.timezone) : Timezone.find_by(name: "UTC")
+    tz = Timezone.for_user(user)
     t = time.in_time_zone(tz.name).strftime("%Z") if time
     t
   end

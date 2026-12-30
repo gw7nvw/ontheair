@@ -1,0 +1,12 @@
+  <% c=@asset.first_activated %>
+  <% if c then %>
+    <div class="erow" id="doc">
+      <div class="rowtitle"><%= "First activation" %></div>
+      <% if c.callsign2!=nil then%>
+        <div class="textext" id="first_activation"><%=link_to c.callsign1+' -> '+c.callsign2+c.time.strftime(' (%Y-%m-%d)'), '/contacts/'+c.id.to_s, remote: true, :onclick => "linkHandler(event,'first')" %></div>
+      <% else %>
+        <div class="textext" id="first_activation"><%= c.callsign1+' -> '+c.callsign2+c.time.strftime(' (%Y-%m-%d)')%></div>
+      <% end %>
+    </div>
+  <% end %>
+

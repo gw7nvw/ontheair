@@ -1,0 +1,54 @@
+  <% if @asset.country %>
+    <div class="erow" id="dxcc">
+      <div class="rowtitle">DXCC</div>
+      <div class="rowtext">
+        <%=@asset.country%>
+      </div>
+    </div>
+  <% end %>
+
+  <% if @asset.state %>
+    <div class="erow" id="region">
+      <div class="rowtitle">State / Territory</div>
+      <div class="rowtext">
+        <%=link_to @asset.state_name, '/states/'+@asset.state, remote: true,  :id => 'region', :onclick => "linkHandler(event,'region')"  %>
+      </div>
+    </div>
+  <% end %>
+
+  <% if @asset.region %>
+    <div class="erow" id="region">
+      <div class="rowtitle">Region</div>
+      <div class="rowtext">
+        <%=link_to @asset.region_name, '/regions/'+@asset.region, remote: true,  :id => 'region', :onclick => "linkHandler(event,'region')"  %>
+      </div>
+    </div>
+  <% end %>
+
+  <% if @asset.district %>
+    <div class="erow" id="district">
+      <div class="rowtitle">District</div>
+      <div class="rowtext">
+        <%=link_to @asset.district_name, '/districts/'+@asset.district, remote: true,  :id => 'district', :onclick => "linkHandler(event,'district')"  %>
+      </div>
+    </div>
+  <% end %>
+
+  <% if @asset.field_code and @asset.geology%>
+    <div class="erow" id="geology">
+      <div class="rowtitle">Geology</div>
+      <div class="rowtext">
+        <%=link_to @asset.geology.name, '/'+@asset.geology.url, remote: true,  :id => 'geology', :onclick => "linkHandler(event,'geology')"  %>
+      </div>
+    </div>
+  <% end %>
+
+  <% if @asset.traditional_owners %>
+    <div class="erow" id="trad_owner">
+      <div class="rowtitle">Traditional owners</div>
+      <div class="rowtext">
+        <%=@asset.traditional_owners %>
+      </div>
+    </div>
+  <% end %>
+

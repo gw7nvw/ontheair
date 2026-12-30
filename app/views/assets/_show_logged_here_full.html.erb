@@ -1,0 +1,11 @@
+    <div class="sectiontitle_bold">Logged here:</div>
+    <div class="erow">
+      <% logs = @asset.logs %>
+      <% if logs.any? then %>
+        <b><%=@asset.activation_count.to_s+" Activations "%><%=link_to "(View)", '/logs/?asset='+@asset.safecode+"&user=ALL", remote: true,  :id => 'user', :onclick => "linkHandler(event,'logs')" %></b>
+      <% end %>
+      <% if @asset.contact_count>0 then %>
+        <b><%=@asset.contact_count.to_s+" Contacts "%><%=link_to "(View)", '/contacts/?asset='+@asset.safecode+"&user=ALL", remote: true,  :id => 'user', :onclick => "linkHandler(event,'contact')" %></b>
+      <% end %>
+    </div>
+

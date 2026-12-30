@@ -3,6 +3,8 @@
 # typed: false
 
 class ExternalActivation < ApplicationRecord
+  include AssetCacheExpirer
+
   before_save { before_save_actions }
   include AssetImportTools
 

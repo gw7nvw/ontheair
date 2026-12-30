@@ -1,0 +1,20 @@
+    <% grouped_contained_assets = @asset.contains_assets.group_by(&:asset_type).sort %> 
+    <% grouped_contained_assets.each do |asset_type, assets| %>
+      <div class="erow">
+        <div class="hrline">
+          <hr noshade size="4">
+        </div>
+      </div>
+  
+      <div class="sectiontitle_bold"><%=asset_type.pluralize.capitalize%></div>
+      <table>
+        <% assets.each do |parent| %>
+          <tr>
+            <td>
+              <%=link_to parent.codename, "/assets/#{parent.safecode}", remote: true,  :id => "parent-#{parent.safecode}", :onclick => "linkHandler(event,'parent')"   %>
+            </td>
+          </tr>
+        <% end %>
+      </table>
+    <% end %>
+

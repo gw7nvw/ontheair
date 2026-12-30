@@ -5,6 +5,8 @@
 class Log < ActiveRecord::Base
   include TimezoneTools
 
+  include AssetCacheExpirer
+
   validates :callsign1,  presence: true, length: { maximum: 50 }
 
   belongs_to :createdBy, class_name: "User"
@@ -20,6 +22,21 @@ class Log < ActiveRecord::Base
     location = get_most_accurate_location
     add_containing_codes(location[:asset])
     update_classes
+  end
+
+  def self.preload_latest_contacts(logs)
+    log_ids = logs.map(&:id).uniq
+    return if log_ids.empty?
+  
+    latest_by_log_id = Contact
+      .select("DISTINCT ON (log_id) *")
+      .where(log_id: log_ids)
+      .order(Arel.sql("log_id, time DESC"))
+      .index_by(&:log_id)
+  
+    logs.each do |log|
+      log.instance_variable_set(:@latest_contact, latest_by_log_id[log.id])
+    end
   end
 
   #################################
@@ -58,15 +75,13 @@ class Log < ActiveRecord::Base
 
   # uses contact time by preference as log date will be fore 00:00UTC which may be
   # in a different local day
-  def localdate(currentuser)
+  def localdate(user)
     if id
       t = nil
-      tz = currentuser ? Timezone.find_by_id(currentuser.timezone) : Timezone.find_by(name: "UTC")
-      cs = Contact.find_by_sql [ " select * from contacts where log_id =" + id.to_s + " order by time desc limit 1 " ]
-      c1 = cs.first
-      if c1 && c1.time
-        thetime = c1.time
-        t = thetime.in_time_zone(tz.name).strftime("%Y-%m-%d")
+      tz = Timezone.for_user(user)
+      log_time = latest_contact&.time
+      if log_time
+        t = log_time.in_time_zone(tz.name).strftime("%Y-%m-%d")
       elsif date
         t = date.strftime("%Y-%m-%d")
       else
@@ -76,6 +91,31 @@ class Log < ActiveRecord::Base
       t = ""
     end
     t
+  end
+
+  def self.preload_activity_stats(logs)
+    log_ids = logs.map(&:id).uniq
+    return if log_ids.empty?
+
+    # 1. Bulk-fetch QSO counts per log in 1 query
+    counts_by_log_id = Contact.where(log_id: log_ids).group(:log_id).count
+  
+    # 2. Bulk-fetch latest contact per log in 1 query
+    latest_by_log_id = Contact
+      .select("DISTINCT ON (log_id) *")
+      .where(log_id: log_ids)
+      .order(Arel.sql("log_id, time DESC"))
+      .index_by(&:log_id)
+  
+    logs.each do |log|
+      log.instance_variable_set(:@qso_count, counts_by_log_id[log.id] || 0)
+      log.instance_variable_set(:@latest_contact, latest_by_log_id[log.id])
+    end
+  end
+
+  def qso_count
+    return @qso_count if defined?(@qso_count)
+    @qso_count = contacts.count
   end
 
   #################################
@@ -403,7 +443,7 @@ class Log < ActiveRecord::Base
     qualified = []
     asset_classes.each do |ac|
       if ac!="unknown" then
-        at = AssetType.find_by(name: ac)
+        at = AssetType.cached_by_name(ac)
         unique_contacts = Contact.find_by_sql [ " select distinct callsign2, mode, band from contacts where log_id=#{id};" ]
         asset_qualified = if at && (unique_contacts.count >= at.min_qso)
                             true
@@ -935,4 +975,12 @@ class Log < ActiveRecord::Base
       # log.update_column(:qualifed, log.qualifed)
     end
   end
+end
+
+private
+
+def latest_contact
+  return @latest_contact if defined?(@latest_contact)
+
+  @latest_contact = Contact.where(log_id: id).order(time: :desc).first
 end

@@ -3,6 +3,8 @@
 # typed: false
 
 class ExternalChase < ActiveRecord::Base
+  include AssetCacheExpirer
+
   before_save { before_save_actions }
 
   def before_save_actions

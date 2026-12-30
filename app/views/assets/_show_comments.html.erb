@@ -1,0 +1,25 @@
+  <div class="sectiontitle_bold">Comments</div>
+  <% if @comments.count==0 %>
+    <div class="erow" id="comment_box">
+      <p><i>No-one has commented yet, be the first! </i></p>
+    </div>
+  <% end %>
+
+  <% @comments.each do |comment|%>
+    <div class="bordered_box" id="comment_box">
+      <div class="box_header">
+        <%= link_to comment.updated_by_name, '/users/'+comment.updated_by_name,remote: true,  :id => 'user', :onclick => "linkHandler(event,'user')" %>
+        <%=if comment.updated_at > comment.created_at then " updated comment " else " commented " end %>
+        <%=if comment.updated_at then comment.updated_at.in_time_zone('UTC').strftime("%Y-%m-%d") else "" end%>
+        <% if current_user and (current_user.id==comment.updated_by_id or current_user.is_admin) then %>
+          <%= link_to "Edit", '/comments/'+comment.id.to_s+'/edit', class: 'link_to', remote: true,  :id => 'edit', :onclick => "linkHandler(event,'edit')"%>
+          <%= link_to "Delete", '/comments/'+comment.id.to_s+'/delete', confirm: "Delete post: Are you sure?", class: 'link_to', remote: true,  :id => 'delete', :onclick => "linkHandler(event,'delete')" %>
+        <% end %>
+      </div>
+
+      <div class="box_contents">
+        <div class="sectiontext"><%=raw (comment.comment).gsub(/(?<=<style type=\"text\/css\">).+(?=<\/style>)/m,'')%></div>
+      </div>
+    </div>
+  <% end %>
+

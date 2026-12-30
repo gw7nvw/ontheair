@@ -1,0 +1,93 @@
+  <% if @asset.country == 'ZL' then access_info = ACCESS_INFO else access_info = VK_ACCESS_INFO end %>
+  <% if @asset.public_access==false %>
+    <div class="erow" id="publicaccess" style='color:#bb0000'>
+      <div class="rowtitle" style='color:#bb0000'><%= "Public access to AZ" %></div>
+      <div class="rowtext" >
+        None known <%= link_to image_tag("/icons/info.png"), access_info , remote: true,  :id => 'link', :onclick => "linkHandler(event,'home')"%>
+        <small><i><%= link_to '(what does this mean?)', access_info , remote: true,  :id => 'link', :onclick => "linkHandler(event,'home')"  %></i></small>
+      </div>
+    </div>
+  <% end %>
+
+  <% if @asset.public_access==true %>
+    <div class="erow" id="publicaccess" style="color:#00bb00">
+      <div class="rowtitle" style="color:#00bb00"><%= "Public access to AZ" %></div>
+      <div class="rowtext">
+        Yes <%= link_to image_tag("/icons/info.png"), access_info , remote: true,  :id => 'link', :onclick => "linkHandler(event,'home')"%>
+        <small><i><%= link_to '(what does this mean?)', access_info , remote: true,  :id => 'link', :onclick => "linkHandler(event,'home')"  %></i></small>
+      </div>
+    </div>
+  <% end %>
+
+  <% if !@bot %>
+    <% if @asset.public_access==true %>
+      <% if !@asset.access_road_ids.blank? then %>
+        <div class="erow" id="roadids">
+          <div class="rowtitle"></div>
+          <div class="rowtext" style="color:#00bb00">
+            Via public road(s):
+            <span style="color:#333">
+              <%= @asset.access_road_names.titlecase %>
+            </span>
+          </div>
+        </div>
+      <% end %>
+
+      <% if !@asset.access_track_ids.blank? then %>
+        <div class="erow" id="trackids">
+          <div class="rowtitle"></div>
+          <div class="rowtext" style="color:#00bb00">
+            Via track(s):
+            <span style="color:#333">
+              <%= @asset.access_track_names.titlecase %>
+            </span>
+          </div>
+        </div>
+      <% end %>
+
+      <% if !@asset.access_park_ids.blank? then %>
+        <div class="erow" id="parkids">
+          <div class="rowtitle"></div>
+          <div class="rowtext" style="color:#00bb00">
+            Via park(s):
+            <span style="color:#333">
+              <%= @asset.formatted_names_from_array("access_park_ids", "Asset", "parks") %>
+            </span>
+          </div>
+        </div>
+      <% end %>
+
+      <% if !@asset.access_capad_park_ids.blank? %>
+        <div class="erow" id="capadparkids">
+          <div class="rowtitle"></div>
+          <div class="rowtext" style="color:#00bb00">
+            Via park(s):
+            <span style="color:#333">
+              <%= @asset.formatted_capad_names_from_array("access_capad_park_ids", "Capad", "parks") %>
+            </span>
+          </div>
+        </div>
+      <% end %>
+      <% if !@asset.access_vk_state_park_ids.blank? %>
+        <div class="erow" id="stateparkids">
+          <div class="rowtitle"></div>
+          <div class="rowtext" style="color:#00bb00">
+            Via state park(s):
+            <span style="color:#333">
+              <%= @asset.formatted_names_from_array("access_vk_state_park_ids", "VkStatePark", "parks") %>
+            </span>
+          </div>
+        </div>
+      <% end %>
+
+      <% if @asset.access_road_ids.blank? and !@asset.access_legal_road_ids.blank? then %>
+        <div class="erow" id="legalrods">
+          <div class="rowtitle"></div>
+          <div class="rowtext" style="color:#00bb00">
+            Via unformed legal road(s)
+          </div>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
+

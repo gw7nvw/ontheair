@@ -7,32 +7,34 @@
    </div>
    <div class="box_contents">
       <div class="sectiontext">
-<% @award_users.each do |user| %>
-  <p><%= link_to user.callsign.upcase, '/users/'+user.callsign+"/awards", remote: true, :id => 'user_link_'+user.id.to_s, :style => (if not user.activated then 'color:grey' else '' end), :onclick => "linkHandler(event,'user_link_"+user.id.to_s+"')" %>:
-  <% awards = @awards.select{|a| a.user_id==user.id} %>
-  <% first=true %>
-  <% awards.each do |a| %>
-    <% if first==false %>
-     |
-    <% end %>
-    <% first=false %>
-    <%= a.award.name %>
-    <% if a.award_type=='threshold' %>
-     <%= " ("+a.threshold.to_s+")" %>
-    <% end %>
-    <% if a.award_type=='district' %>
-     <% district = District.find_by(id: a.linked_id) %>
-     <%= " - "+district.name %>
-    <% end %>
-    <% if a.award_type=='region' %>
-     <% region = Region.find_by(id: a.linked_id) %>
-     <%= " - "+region.name %>
-    <% end %>
-  <% end %>
-</p>
-<% end %>
-</div>
-
+        <% if @award_users.any? %>      
+          <% @award_users.each do |user| %>
+            <p>
+              <%= link_to user.callsign.upcase, "/users/#{user.callsign}/awards", remote: true, id: "user_link_#{user.id}", style: (user.activated ? "" : "color:grey"), onclick: "linkHandler(event,'user_link_#{user.id}')" %>:
+              <% awards = @awards_by_user_id[user.id] || [] %>
+              <% first = true %>
+              <% awards.each do |a| %>
+                <% if first==false %>
+                 |
+                <% end %>
+                <% first=false %>
+                <%= a.award.name %>
+                <% if a.award_type=='threshold' %>
+                  <%= " ("+a.threshold.to_s+")" %>
+                <% end %>
+                <% if a.award_type=='district' %>
+                  <% district = District.find_by(id: a.linked_id) %>
+                  <%= " - "+district.name %>
+                <% end %>
+                <% if a.award_type=='region' %>
+                  <% region = Region.find_by(id: a.linked_id) %>
+                  <%= " - "+region.name %>
+                <% end %>
+              <% end %>
+            </p>
+          <% end %>
+        <% end %>
+      </div>
    </div>
 </div>
 

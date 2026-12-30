@@ -24,9 +24,13 @@ default: &default
   host: localhost
 
 development:
-  <<: *default
-  database: hota_development
-
+  primary:
+    <<: *default
+    database: hota_development
+  cache:
+    adapter: sqlite3
+    database: storage/production_cache.sqlite3
+    migrations_paths: db/cache_migrate
   # The specified database role being used to connect to PostgreSQL.
   # To create additional roles in PostgreSQL see `$ createuser --help`.
   # When left blank, PostgreSQL will use the default role. This is
@@ -58,9 +62,13 @@ development:
 # re-generated from your development database when you run "rake".
 # Do not set this db to the same as development or production.
 test:
-  <<: *default
-  database: hota_test
-
+  primary:
+    <<: *default
+    database: hota_test
+    cache:
+      adapter: sqlite3
+      database: storage/test_cache.sqlite3
+      migrations_paths: db/cache_migrate
 # As with config/credentials.yml, you never want to store sensitive information,
 # like your database password, in your source code. If your source code is
 # ever seen by anyone, they now have access to your database.
@@ -87,8 +95,8 @@ production:
     database: hota_production
     username: ontheair
   cache:
-    <<: *primary_production
-    database: ontheair_production_cache
+    adapter: sqlite3
+    database: storage/production_cache.sqlite3
     migrations_paths: db/cache_migrate
   queue:
     <<: *primary_production

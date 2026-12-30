@@ -1,0 +1,18 @@
+      <% if @asset.photos.count==0 %>
+        <p><i>No photos have been uploaded. </i></p>
+      <% end %>
+      <div class="photo-bar" id="photo_box">
+        <div style="width:1000%">
+          <% @asset.photos.each do |photo| %>
+            <span>
+              <% if @asset.hutbagger_link then %>
+                <%=link_to (image_tag(photo.link_url.gsub(/large/,'small'))), @asset.hutbagger_link.url, :class => "photo", :target=>"_blank"%>
+              <% else %>
+                <%=link_to (image_tag(photo.photo.image.url(:thumb))), '/photos/'+photo.photo_id.to_s, :class => "photo", :remote=>true%>
+              <% end %>
+            </span>
+        <% end %>
+        </div>
+      </div>
+    </div>
+

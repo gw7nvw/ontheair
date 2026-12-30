@@ -46,15 +46,10 @@ module ApplicationHelper
   end
 
   def safe_param(param)
-    if param
-      nonalpha = param.index(/[^a-zA-Z\d\-_\/\s:]/)
-      if nonalpha==nil or nonalpha>0
-        nonalpha ||= 0
-        param[0..(nonalpha - 1)]
-      else
-        ""
-      end
-    end
+    return nil if param.nil?
+
+    # Keeps everything up to the first disallowed character (exact same behavior as your version)
+    param.to_s[/\A[a-zA-Z0-9\-_\/\s:]*/]
   end
 
 

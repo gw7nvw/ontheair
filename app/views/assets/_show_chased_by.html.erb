@@ -1,0 +1,24 @@
+    <div class="sectiontitle_bold">Chased by:</div>
+    <div class="erow" id="chased_by">
+      <% chasers = @asset.chasers_including_external %>
+      <% if chasers.empty? %>
+        <i>No-one has chased this place yet. Be the first!</i><br/>
+      <% end %>
+      <% count = 0
+         chasers = chasers
+         callsigns = chasers.map { |chaser| chaser.callsign }
+         chase_count = callsigns.count
+         if current_user and callsigns.include?(current_user.callsign) then  %>
+           <%=link_to current_user.callsign, '/users/'+current_user.callsign, remote: true,  :id => 'user', :onclick => "linkHandler(event,'user')" %>,&nbsp; <%
+           callsigns = callsigns - [current_user.callsign]
+           chase_count-=1
+         end
+         callsigns = callsigns[0..39]
+         chase_count -= 40  %>
+      <% callsigns.each do |callsign| %>
+        <%=link_to callsign, '/users/'+callsign, remote: true,  :id => 'user', :onclick => "linkHandler(event,'user')" %>,&nbsp;
+      <% end %>
+
+      <% if chase_count>0 then %> <%= "... and #{chase_count.to_s} more" %> <% end %>
+    </div>
+

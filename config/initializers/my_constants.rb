@@ -28,6 +28,8 @@
 
   USER_AGENT_STRING = "ontheair.nz [v3.0] (contact: admin@ontheair.nz)"
 
+  MACHINE_CALLSIGNS = %w[ZLOTA PNP SMS APSPOT SOTAMAT]
+
   # per scheme regex - should move to db
   SIOTA_REGEX = /^VK-[a-zA-Z]{3}\d{1}/
   POTA_REGEX = /^[a-zA-Z0-9]{1,2}-\d{4,5}/

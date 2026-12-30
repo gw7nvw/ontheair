@@ -250,7 +250,7 @@ class AssetsController < ApplicationController
       asset_type = params[:asset_type][:name]
     end
     asset_type = "all" if !asset_type || (asset_type == "")
-    @asset_type = AssetType.find_by(name: safe_param(asset_type))
+    @asset_type = AssetType.cached_by_name(safe_param(asset_type))
     return head :bad_request unless @asset_type
 
     @searchtext = safe_param(params[:searchtext] || "")
@@ -371,14 +371,12 @@ class AssetsController < ApplicationController
 
     code = (params[:id] || "").tr("_", "/")
     code = code.upcase
-    @asset = Asset.find_by(code: code)
+    @asset = Asset.without_boundaries.find_by(code: code) ||
+         Asset.without_boundaries.find_by(old_code: code)
     if @asset.nil?
-      @asset = Asset.find_by(old_code: code)
-      if @asset.nil?
-        flash[:error] = "Sorry - " + code + " does not exist in our database"
-        redirect_to "/assets"
-        return true
-      end
+      flash[:error] = "Sorry - " + code + " does not exist in our database"
+      redirect_to "/assets"
+      return true
     end
     @comments = Comment.for_asset(code)
     if !@bot

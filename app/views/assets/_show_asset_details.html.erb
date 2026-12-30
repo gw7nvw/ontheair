@@ -1,0 +1,58 @@
+  <div class="erow" id="name">
+    <div class="rowtitle"><%= "Name" %></div>
+    <div class="rowtext">
+      <%=link_to @asset.name, '/assets/'+@asset.safecode, remote: true,  :id => 'asset', :onclick => "linkHandler(event,'asset')" %>
+    </div>
+  </div>
+
+  <div class="erow" id="class">
+    <div class="rowtitle"><%= "Class" %></div>
+    <div class="rowtext">
+      <%= @asset.type.display_name %>
+    </div>
+  </div>
+
+  <% if @asset.master_code and @asset.master_code!='' then %>
+    <div class="erow" id="master_code">
+      <div class="rowtitle" style='color:#bb0000'>REPLACED BY</div>
+      <div class="rowtext"> 
+        <%= link_to @asset.master_code, '/assets/'+@asset.master_code.gsub('/','_'), remote: true,  :id => 'asset', :onclick => "linkHandler(event,'asset')" %>
+      </div> 
+    </div>
+  <% end %>
+
+  <div class="erow" id="description">
+    <div class="rowtitle"><%= "Description" %></div>
+    <div class="rowtext">
+      <%= @asset.description %>
+    </div>
+  </div>
+
+  <% if @asset.points and @asset.points>0 %>
+    <div class="erow" id="points">
+      <div class="rowtitle"><%= "Points" %></div>
+      <div class="rowtext"> 
+        <%= @asset.points %>
+      </div>
+    </div>
+  <% end %>
+
+  <% if @asset.az_radius and @asset.az_radius>0 %>
+    <div class="erow" id="radius">
+      <div class="rowtitle"><%= "Radius of Activation Zone" %></div>
+      <div class="rowtext">
+        Within <%= @asset.az_radius %>km
+        <% if @asset.type and @asset.type.use_within_sight==true %>or within sight<% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <% if @asset.road_distance %>
+    <div class="erow" id="name">
+      <div class="rowtitle"><%= "Distance from nearest road" %></div>
+      <div class="rowtext">
+        <%= (@asset.road_distance.to_d/1000) %>km
+      </div>
+    </div>
+  <% end %>
+

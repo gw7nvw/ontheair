@@ -1,0 +1,42 @@
+  <% if @asset.category then %>
+    <div class="erow" id="doc">
+      <div class="rowtitle"><%= "Administered by" %></div>
+      <div class="textext"><%=@asset.category%></div>
+    </div>
+  <% end %>
+
+  <div class="erow" id="active" <%= if @asset.is_active then "style=color:#00bb00" else "style=color:#bb0000" end%>>
+    <div class="rowtitle" <%= if @asset.is_active then "style=color:#00bb00" else "style=color:#bb0000" end%>><%= "Active?" %></div>
+    <div class="textext"><%= if @asset.is_active then "Yes" else "No" end %></div>
+  </div>
+
+  <% if @asset.country == 'ZL' and (@asset.is_nzart==true or @asset.is_nzart==false) then %>
+    <div class="erow" id="email" <%= if @asset.is_nzart then "" else "style='color:#bb0000'" end%>>
+      <div class="rowtitle" <%= if @asset.is_nzart then "" else "style='color:#bb0000'" end%>><%= "Valid for NZART awards?" %></div>
+      <div class="textext"><%= if @asset.is_nzart then "Yes" else "No" end %></div>
+    </div>
+  <% end %>
+
+  <% if @asset.minor then %>
+    <div class="erow" id="email" style='color:#bb0000 !important'>
+      <span title="Places can be marked as minor for a number of reasons. This includes reserves that are smaller than the minimum 10ha size, Queen's chain reserves, special purpose reserves, and others. Such reserves may be activated for ZLOTA so long as legal public access exists. It is the operators responsability to verify this access.">
+        <div class="rowtitle" style='color:#bb0000'><%= "Minor reserve?" %></div>
+      </span>
+      <div class="textext">Yes</div>
+    </div>
+  <% end %>
+
+  <% if @asset.valid_from then %>
+    <div class="erow" id="doc">
+      <div class="rowtitle"><%= "Valid From" %></div>
+      <div class="textext"><%=@asset.valid_from.strftime("%Y-%m-%d")%></div>
+    </div>
+  <% end %>
+
+  <% if @asset.valid_to then %>
+    <div class="erow" id="doc">
+      <div class="rowtitle"><%= "Valid Until" %></div>
+      <div class="textext"><%=@asset.valid_to.strftime("%Y-%m-%d")%></div>
+    </div>
+  <% end %>
+

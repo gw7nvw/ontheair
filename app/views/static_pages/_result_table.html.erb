@@ -43,7 +43,7 @@ end%>
     <tr>
       <th>Position</th>
       <th>Callsign</th>
-      <% AssetType.where("keep_score = true").order(:name).each do |asset_type| %>
+      <% @cats.each do |asset_type| %>
         <th <%=if asset_type.name == @sortby then 'style=background-color:#33bb22 !important' end%>><%=link_to asset_type.name.capitalize, "?scoreby="+@scoreby+"&sortby="+asset_type.name, remote: true, onclick: "linkHandler(event,'default_order')" %></th>
       <% end %>
       <th <%=if 'elevation' == @sortby then 'style=background-color:#33bb22 !important' end%>>
@@ -75,7 +75,7 @@ end%>
           <td>
             <%= link_to user.callsign.upcase, '/users/'+user.callsign, remote: true, :id => 'user_link_'+user.id.to_s, :style => (if not user.activated then 'color:grey' else '' end), :onclick => "linkHandler(event,'user_link_"+user.id.to_s+"')" %>
           </td>
-          <% AssetType.where("keep_score = true").order(:name).each do |asset_type| %>
+          <% @cats.each do |asset_type| %>
             <% if @scoreby=='activated' and user[scorefield][asset_type.name]!=user["confirmed_"+scorefield][asset_type.name] then orphans=true else orphans=false end %>
             <td><%=(user[scorefield][asset_type.name]||0).to_s%><%if orphans then %><span title="Includes activations referenced in chaser logs for which no activator log has been submitted"><sup><%=link_to "+", '/contacts?orphans=true&user='+user.callsign, remote: true, :id => 'orphan_link_'+user.id.to_s%></sup></span><%end%></td>
           <% end %>

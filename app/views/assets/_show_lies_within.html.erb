@@ -1,0 +1,20 @@
+  <% if @asset.type.fields then @asset.type.fields.split(',').each do |f| %>
+    <div class="erow" id="name">
+      <div class="rowtitle"><%= f.gsub('_',' ').titlecase %></div>
+      <div class="rowtext"><%= @asset.r_field(f)%></div>
+    </div>
+  <% end end %>
+
+  <div class="erow" id="lies_within">
+    <div class="rowtitle"><%= "Lies within" %></div>
+    <div class="rowtext">
+      <%if @asset.contained_by_assets.any? then %>
+        <ul style="list-style-type:none;padding:0;margin:0;">
+          <% @asset.contained_by_assets.each do |link|%>
+            <li><%= link_to link.codename, '/assets/'+link.safecode, remote: true,  :id => 'link', :onclick => "linkHandler(event,'home')"  %></li>
+          <% end %>
+        </ul>
+      <% end %>
+    </div>
+  </div>
+

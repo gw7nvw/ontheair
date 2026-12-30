@@ -1,0 +1,11 @@
+    <div class="sectiontitle_bold">Activated by:</div>
+    <div class="erow" id="activated_by">
+      <%  activators = @asset.activators_including_external %>
+      <% if activators.empty? %>
+        <i>No-one has activated this place yet. Be the first!</i><br/>
+      <% end %>
+      <% activators.each do |user| %>
+        <%=link_to user.callsign, '/users/'+user.callsign, remote: true,  :id => 'user', :onclick => "linkHandler(event,'user')" %>,&nbsp;
+      <% end %>
+    </div>
+

@@ -1,0 +1,9 @@
+  <div id="showlinks">
+    <% @asset.web_links.each do |awl| %>
+      <div class="erow" id="name">
+        <div class="rowtitle"><%= awl.web_link_class.display_name %></div>
+        <div class="rowtext"><%= link_to awl.url, awl.url, :target=>"_blank"%></div>
+      </div>
+    <% end %>
+  </div>
+

@@ -71,19 +71,25 @@ module SessionsHelper
   end
 
   def current_user
-    return nil unless cookies[:remember_token2].present? or cookies[:remember_token3].present?
-    remember_token = if ENV["RAILS_ENV"] == "production"
-                       User.digest(cookies[:remember_token2])
-    else
-                       User.digest(cookies[:remember_token3])
-    end
-    user_token ||= UserToken.find_by(remember_token: remember_token)
-    @current_user_token ||= user_token
-    begin
-      @current_user ||= User.find_by(id: user_token.user_id) if user_token
-    rescue
-      cookies.delete(remember_token)
-    end
-    @current_user
+    return @current_user if defined?(@current_user)
+
+    cookie_name = Rails.env.production? ? :remember_token2 : :remember_token3
+    raw_token = cookies[cookie_name]
+    return @current_user = nil if raw_token.blank?
+  
+    @current_user_token = UserToken.find_by(remember_token: User.digest(raw_token))
+    @current_user = User.find_by(id: @current_user_token.user_id) if @current_user_token
+  rescue StandardError
+    cookies.delete(cookie_name)
+    @current_user = nil
   end
+
+  def current_timezone
+    return @current_timezone if defined?(@current_timezone)
+
+    @current_timezone =
+      (Timezone.cached_by_id(current_user.timezone) if current_user&.timezone.present?) ||
+      Timezone.cached_by_name("UTC")
+  end
+
 end

@@ -821,7 +821,7 @@ class Api2Controller < ApplicationController
         aa = Asset.assets_from_code(code)
         if aa and aa.count>0
           a = aa.first
-          types = AssetType.find_by(name: a[:type])
+          types = AssetType.cached_by_name(name: a[:type])
           if types then
             type = types.pnp_class
           else

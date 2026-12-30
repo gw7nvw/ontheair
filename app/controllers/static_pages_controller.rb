@@ -61,7 +61,11 @@ class StaticPagesController < ApplicationController
     @site_title_quoted="'"+@site_title_unquoted+"'"
 
     if @dxcc=="VK" then
-      @items = Item.find_by_sql [ "select * from items where (topic_id = #{VK_NEWS_TOPIC} )and item_type = 'post' and created_at>'#{ack_time}' order by created_at desc limit 4;" ]
+      @items = Item.where(topic_id: VK_NEWS_TOPIC)
+        .where(item_type: 'post')
+        .where(created_at>?',ack_time)
+        .order('created_at DESC')
+        .limit(4)
       render "vk_home"
     else
       @max_rows = 30
@@ -69,33 +73,52 @@ class StaticPagesController < ApplicationController
       @users = @full_users
 
       @brief = true
-      @fulllogs = Log.find_by_sql [ " select * from logs where asset_codes != '{}' order by date desc limit 20 " ]
-      @logs = @fulllogs.paginate(per_page: 20, page: params[:page])
+      recent
 
-      @awards = AwardUserLink.find_by_sql [ "select * from award_user_links where created_at>'#{ack_time}'; " ]
-      @award_users = User.find_by_sql [ "select * from users where id in (select distinct user_id from award_user_links where created_at>'#{ack_time}') order by callsign limit 20;" ]
+      # 1. Preload the award links along with their Award records in 1 query (eliminates N+1 Award Load)
+      recent_links = AwardUserLink.includes(:award).where("created_at > ?", ack_time).to_a
 
-      @items = Item.find_by_sql [ "select * from items where (topic_id = #{NEWS_TOPIC} )and item_type = 'post' and created_at>'#{ack_time}' order by created_at desc limit 4;" ]
+      # 2. Group by user_id for instant O(1) lookup in the view
+      @awards_by_user_id = recent_links.group_by(&:user_id)
+
+      # 3. Fetch the matching users in 1 query
+      @award_users = if @awards_by_user_id.any?
+                 User.where(id: @awards_by_user_id.keys).order(:callsign).limit(20).to_a
+               else
+                 []
+               end
+
+      @items = Item.where(topic_id: NEWS_TOPIC)
+        .where(item_type: 'post')
+        .where('created_at>?',ack_time)
+        .order('created_at DESC')
+        .limit(4)
       render "home"
     end
   end
 
   def recent
-    @fulllogs = Log.find_by_sql [ " select * from logs order by date desc " ]
+    if @brief
+      @fulllogs = Log.where("asset_codes != '{}'").order('date desc').limit(20)
+    else
+      @fulllogs = Log.all.order('date desc') 
+    end
     @logs = @fulllogs.paginate(per_page: 20, page: params[:page])
+    Asset.preload_codes(@logs.flat_map(&:asset_codes).compact.uniq)
+    Log.preload_activity_stats(@logs)
   end
 
   def results
     @max_rows ||= 2000
 
-    @scoreby = params[:scoreby]
+    @scoreby = safe_param(params[:scoreby])
     @scoreby = "bagged" if !@scoreby || (@scoreby == "")
 
     @static_page = true
-    @sortby = params[:sortby]
+    @sortby = safe_param(params[:sortby])
+    @cats = AssetType.where(keep_score: true).order(:name)
     if !@sortby || (@sortby == "")
-      cats = AssetType.where("keep_score = true")
-      @sortby = cats[rand(0..cats.count - 1)].name
+      @sortby = @cats[rand(0..@cats.count - 1)].name
     end
     if @scoreby == "qualified"
       scorefield = "qualified_count_total"
@@ -163,24 +186,37 @@ class StaticPagesController < ApplicationController
 
     @zone = "OC"
     @zone = params[:zone] if params[:zone]
-    zone_query = ""
-    zone_query = " and continent = '#{@zone}' " if @zone != "all"
+
     # read spots from db
-    @all_spots = ConsolidatedSpot.where("updated_at>'#{onehourago}'#{zone_query}").order(:id)
-    @last_spot_seq_id = @all_spots.last.try(:id) || 0
+    @all_spots = ConsolidatedSpot.where("updated_at>?",1.hour.ago)
+    @all_spots = @all_spots.where(continent: @zone) if @zone != "all"
 
-    if @all_spots then @all_spots = @all_spots.sort_by { |hsh| hsh[:date].to_s + hsh[:time].last.to_s }.reverse! end
-
-    if params[:class]
+    if params[:class].present?
       @class = params[:class]
-      @all_spots = @all_spots.select { |spot| spot[:spot_type].include? @class }
+      classes = @class.upcase.split(/[^A-Z0-9]+/).reject(&:blank?)
+      @all_spots = @all_spots.where("spot_type && ARRAY[?]::varchar[]", classes) if classes.any?
     end
 
-    if params[:mode]
+    if params[:mode].present?
       @mode = params[:mode]
-      @all_spots = @all_spots.select { |spot| @mode.upcase.include? spot[:mode].upcase }
+      modes = @mode.upcase.split(/[^A-Z0-9]+/).reject(&:blank?)
+      @all_spots = @all_spots.where("UPPER(mode) IN (?)", modes) if modes.any?
     end
+
+    @all_spots = @all_spots.order('updated_at DESC').to_a
+
+
     @last_spot_seq_id = @all_spots.first.try(:id) || 0
+
+
+    all_callsigns = (@all_spots.map(&:activatorCallsign) +
+                                   @all_spots.flat_map(&:callsign) +
+                                   @all_alerts.map(&:act_callsign)).compact.uniq
+
+    User.preload_callsigns(all_callsigns)
+
+    Asset.preload_codes(@all_spots.flat_map(&:code).compact.uniq)
+
   end
 
   def delete_alert
@@ -200,34 +236,25 @@ class StaticPagesController < ApplicationController
     daysago = params[:daysago].to_i if params[:daysago]
     @zone = "OC"
     @zone = params[:zone] if params[:zone]
-#    zone_query = " and continent = '#{@zone}' " if @zone != "all"
 
     @all_alerts = ConsolidatedAlert.where("act_time > ? or (act_time + interval '1 hours' * duration::numeric) > ?", Time.now - daysago.days, Time.now - daysago.days)
     if @zone and @zone!='all' then
       @all_alerts = @all_alerts.where(continent: @zone)
     end
 
-    if params[:class]
+    if params[:class].present?
       @class = params[:class]
-      @all_alerts = @all_alerts.where('? = ANY(act_type)', @class)
+      classes = @class.upcase.split(/[^A-Z0-9]+/).reject(&:blank?)
+      @all_alerts = @all_alerts.where("act_type && ARRAY[?]::varchar[]", classes) if classes.any?
     end
 
+
     @all_alerts = @all_alerts.order('act_time DESC')
-#    hota_alerts = Post.find_by_sql [ " select p.*, i.id as item_id from posts p inner join items i on i.item_id=p.id and i.topic_id=1 and i.item_type='post' and ((p.referenced_date + interval '1 hours' * duration::numeric) > '#{(Time.now - daysago.days).strftime("%Y-%m-%d %H:%M")}' or p.referenced_date > '#{(Time.now - daysago.days).strftime("%Y-%m-%d %H:%M")}')" ]
 
-#    @all_alerts = ExternalAlert.import_hota_alerts(hota_alerts)
-#    if @zone && (@zone != "all")
-#      @all_alerts = @all_alerts.select { |alert| DxccPrefix.continent_from_call(alert[:activatingCallsign]) == @zone }
-#    end
-#
-#    @all_alerts += ExternalAlert.find_by_sql [ " select * from external_alerts where (starttime >'#{Time.now - daysago.days}' or (starttime + interval '1 hours' * duration::numeric) >'#{Time.now - daysago.days}') #{zone_query} order by starttime desc " ]
-#    if @all_alerts then @all_alerts = @all_alerts.sort_by { |hsh| hsh[:starttime].to_s }.reverse! end
+    #preload user callsigns in one go
+    User.preload_callsigns(@all_alerts.map(&:act_callsign)) # adjust column name if different
 
-
-#    if params[:class]
-#      @class = params[:class]
-#      @all_alerts = @all_alerts.select { |alert| alert[:programme].include? @class }
-#    end
+    Asset.preload_codes(@all_alerts.flat_map(&:code).compact.uniq)
   end
 end
 

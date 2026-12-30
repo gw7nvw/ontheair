@@ -80,7 +80,7 @@ class AssetCalculatedTest < ActiveSupport::TestCase
     contact2=create_test_contact(user1, user2, log_id: log2.id, asset2_codes: [ asset1.code ], time: "2022-01-01 01:00".to_time)
     contact3=create_test_contact(user1, user2, log_id: log2.id, asset2_codes: [ asset1.code ], time: "2022-01-01 00:59".to_time)
 
-    assert asset1.first_activated==contact3.reverse, "Earliest contact returned for first activated: "+asset1.first_activated.to_json
+    assert_equal asset1.first_activated,contact3.reverse, "Earliest contact returned for first activated: "+asset1.first_activated.to_json
   end
   test "First activated from external activator log" do
     user1=create_test_user

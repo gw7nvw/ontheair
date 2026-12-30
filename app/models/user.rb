@@ -223,10 +223,23 @@ class User < ActiveRecord::Base
   # Find user using a callsign with prefixes
   #############################################################################################
   def self.find_by_full_callsign(callsign)
-    user = if callsign && !callsign.empty?
-             User.find_by(callsign: User.remove_call_suffix(callsign))
-    end
-    user
+    base_call = remove_call_suffix(callsign)
+    return nil if base_call.blank?
+
+    cache = Current.users_by_callsign
+    return cache[base_call] if cache.key?(base_call)
+
+    cache[base_call] = User.find_by(callsign: base_call)
+  end
+
+  # helper to bulk-warm the cache before rendering a list of logs/contacts/spots!
+  def self.preload_callsigns(raw_callsigns)
+    base_calls = raw_callsigns.filter_map { |c| remove_call_suffix(c) }.uniq
+    missing = base_calls - Current.users_by_callsign.keys
+    return if missing.empty?
+  
+    found = User.where(callsign: missing).index_by(&:callsign)
+    missing.each { |call| Current.users_by_callsign[call] = found[call] }
   end
 
   #############################################################################################
@@ -657,7 +670,7 @@ class User < ActiveRecord::Base
 
     # 2 optionally include external data
     if params[:include_external]
-      at = AssetType.find_by(name: params[:asset_type])
+      at = AssetType.cached_by_name(params[:asset_type])
 
       sql << "
           SELECT DISTINCT CONCAT(summit_code, ' ', " + date_query + ") AS asset_code
@@ -835,13 +848,34 @@ class User < ActiveRecord::Base
   # Returns:
   #       users: [User]
   ###########################################################################################
+#  def self.users_with_assets(sortby = "park", scoreby = "score", max_rows = 2000)
+#    User.find_by_sql [ "
+#      select * from users
+#        where cast(substring(SUBSTRING(" + scoreby + " from '" + sortby + ": [0-9]{1,9}') from ' [0-9]{1,9}') as integer)>0
+#        and " + scoreby + " not like '%%{}%%'
+#      order by cast(substring(SUBSTRING(" + scoreby + " from '" + sortby + ": [0-9]{1,9}') from ' [0-9]{1,9}') as integer) desc
+#      limit " + max_rows.to_s ]
+#  end
+#
+  ALLOWED_SCORE_COLUMNS = %w[score score_total activated_count activated_count_total chased_count chased_count_total qualified_count  qualified_count_total confirmed_activated_count confirmed_activated_count_total].freeze # match your exact column names
+
   def self.users_with_assets(sortby = "park", scoreby = "score", max_rows = 2000)
-    User.find_by_sql [ "
-      select * from users
-        where cast(substring(SUBSTRING(" + scoreby + " from '" + sortby + ": [0-9]{1,9}') from ' [0-9]{1,9}') as integer)>0
-        and " + scoreby + " not like '%%{}%%'
-      order by cast(substring(SUBSTRING(" + scoreby + " from '" + sortby + ": [0-9]{1,9}') from ' [0-9]{1,9}') as integer) desc
-      limit " + max_rows.to_s ]
+    col = ALLOWED_SCORE_COLUMNS.include?(scoreby.to_s) ? scoreby.to_s : "score"
+    return User.none if sortby.empty?
+  
+    pattern = "#{sortby}: [0-9]{1,9}"
+    limit_val = max_rows.to_i.clamp(1, 2000)
+  
+    sql = <<~SQL.squish
+      SELECT * FROM users
+      WHERE #{col} IS NOT NULL
+        AND #{col} NOT LIKE '%{}%'
+        AND CAST(SUBSTRING(SUBSTRING(#{col} FROM ?) FROM ' [0-9]{1,9}') AS INTEGER) > 0
+      ORDER BY CAST(SUBSTRING(SUBSTRING(#{col} FROM ?) FROM ' [0-9]{1,9}') AS INTEGER) DESC
+      LIMIT ?
+    SQL
+  
+    User.find_by_sql([ sql, pattern, pattern, limit_val ])
   end
 
   ###########################################################################################

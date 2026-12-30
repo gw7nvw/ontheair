@@ -12,7 +12,7 @@
     </tr>
 
     <% if @logs then @logs.each do |log| %>
-      <% count = Contact.where(log_id: log.id).count %>
+      <% count = log.qso_count %>
       <tr>
         <td>
           <% if !@brief and current_user and (current_user.id==log.user1_id or current_user.is_admin) %>
