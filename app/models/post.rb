@@ -296,18 +296,9 @@ class Post < ActiveRecord::Base
             matched = true
           end
           next unless (result == false) || (matched == false)
-          #          puts "DEBUG: send " + ac + " to PnP"
-          #          pnp_response = Post.send_to_pnp(debug, ac, callsign, freq, mode, description, topic, idate, itime, tzname, self.updated_by_name)
-          #          result = (result && pnp_response[:result])
-          #          messages += pnp_response[:messages]
         end
       else
         #        # ALERT so only send to PNP
-        #        assets.each do |ac|
-        #          pnp_response = Post.send_to_pnp(debug, ac, callsign, freq, mode, description, topic, idate, itime, tzname, self.updated_by_name)
-        #          result = (result && pnp_response[:result])
-        #          messages += pnp_response[:messages]
-        #        end
       end
     end
     { result: result, messages: messages }
@@ -361,6 +352,11 @@ class Post < ActiveRecord::Base
           res = http.request(req)
           puts "DEBUG: WWFF response"
           wspots = JSON.parse(res.body)
+          unless wspots.is_a?(Array)
+            Rails.logger.warn "POTA spot failed: #{pspots.inspect}"
+            messages = "Spot not accepted by LLOTA for: " + a_code + "; "
+            return {result: false, messages: messages }
+          end
 
         rescue StandardError
           puts "Send to WWFF failed"
@@ -436,7 +432,12 @@ class Post < ActiveRecord::Base
             res = http.request(req)
             puts "DEBUG: POTA response"
             puts res.body.encode("UTF-8", invalid: :replace, undef: :replace, replace: "?")
-            pspots = JSON.parse(res.body)
+            pspots = JSON.parse(res.body)    
+            unless pspots.is_a?(Array)
+              Rails.logger.warn "POTA spot failed: #{pspots.inspect}"
+              messages = "Spot not accepted by POTA for: " + a_code + "; "
+              return {result: false, messages: messages }
+            end
           rescue StandardError
             puts "Send to POTA failed"
             result = false
@@ -498,6 +499,11 @@ class Post < ActiveRecord::Base
           puts "DEBUG: LLOTA response"
           puts res.body.encode("UTF-8", invalid: :replace, undef: :replace, replace: "?")
           response = JSON.parse(res.body)
+          unless response.is_a?(Array)
+            Rails.logger.warn "POTA spot failed: #{pspots.inspect}"
+            messages = "Spot not accepted by LLOTA for: " + a_code + "; "
+            return {result: false, messages: messages }
+          end
         rescue StandardError
           puts "Send to LLOTA failed"
           result = false
@@ -681,89 +687,6 @@ class Post < ActiveRecord::Base
       result = false
     end
     { result: result, messages: messages, response: res }
-  end
-
-  def Post.send_to_pnp(debug, ac, callsign, freq, mode, description, topic, idate, itime, tzname, updated_by_name)
-    return { result: true, messages: "" }
-
-    description = (description || "")+" (de #{updated_by_name})"
-    result = false
-    messages = ""
-    dbtext = debug ? "/DEBUG" : ""
-    puts "DEBUG status: " + dbtext
-    if topic && topic.is_alert
-      dayflag = itime && !itime.empty? ? false : true
-      dt = (idate || "") + " " + (itime || "")
-      if dt && (dt.length > 1)
-        if dayflag
-          tt = dt.in_time_zone("UTC")
-        elsif tzname == "UTC"
-          tt = dt.in_time_zone("UTC")
-        else
-          tt = dt.in_time_zone("Pacific/Auckland")
-          tt = tt.in_time_zone("UTC")
-        end
-      end
-
-      puts "sending alert(s) to PnP"
-
-      code = ac.split("]")[0]
-      code = code.delete("[")
-      pnp_class = Asset.get_pnp_class_from_code(code)
-      if pnp_class && (pnp_class != "")
-        puts "sending alert to PnP"
-        #        params = { "actClass" => pnp_class, "actCallsign" => callsign, "actSite" => code, "actMode" => mode.strip, "actFreq" => freq.strip, "actComments" => PostsHelper.convert_to_text(description.to_s), "userID" => "ZLOTA", "APIKey" => "4DDA205E08D2", "alDate" => tt ? tt.strftime("%Y-%m-%d") : "", "alTime" => tt ? tt.strftime("%H:%M") : "", "optDay" => dayflag ? "1" : "0" }
-        #        uri = URI("http://parksnpeaks.org/api/ALERT" + dbtext)
-        #        http = Net::HTTP.new(uri.host, uri.port)
-        #        req = Net::HTTP::Post.new(uri.path, "Content-Type" => "application/json", "User-Agent" => "ontheair.nz")
-        #        req.body = params.to_json
-        #        begin
-        #          response = http.request(req)
-        #        rescue StandardError
-        #          messages = "Failed to contact PnP server"
-        #        else
-        #          messages = "Sent to PnP; "
-        #        end
-      end
-    end
-    if topic.is_spot
-      code = ac.split("]")[0]
-      code = code.delete("[")
-      pnp_class = Asset.get_pnp_class_from_code(code)
-      if pnp_class && (pnp_class != "")
-        #        params = { "actClass" => pnp_class, "actCallsign" => (callsign || updated_by_name), "actSite" => code, "mode" => mode.strip, "freq" => freq.strip, "comments" => PostsHelper.convert_to_text(description.to_s), "userID" => "ZLOTA", "APIKey" => "4DDA205E08D2" }
-        #        puts "sending spot to PnP"
-        #        uri = URI("http://parksnpeaks.org/api/SPOT" + dbtext)
-        #        puts "DEBUG: http://parksnpeaks.org/api/SPOT" + dbtext
-        #        http = Net::HTTP.new(uri.host, uri.port)
-        #        req = Net::HTTP::Post.new(uri.path, "Content-Type" => "application/json", "User-Agent" => "ontheair.nz")
-        #        req.body = params.to_json
-        #        begin
-        #          response = http.request(req)
-        #        rescue StandardError
-        #          messages = "Failed to contact PnP server"
-        #        else
-        #          messages = "Sent to PnP; "
-        #        end
-      end
-    end
-    if response && (response != "")
-      result = true
-      debugstart = response.body.index("received")
-      debugfail = response.body.index("Failure")
-      if debugfail
-        puts "DEBUG: Send to PnP recieved failed"
-        result = false
-      end
-      if debugstart
-        messages = "PnP responsed with: " + response.body[debugstart..-1]
-      end
-    else
-      if !messages || (messages == "") then messages = "Failed to send " + ac + " to PnP. Did you specify a valid place, frequency, mode & callsign?; " end
-      result = false
-    end
-
-    { result: result, messages: messages }
   end
 
   def get_most_accurate_location

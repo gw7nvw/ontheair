@@ -71,8 +71,8 @@ test:
       adapter: sqlite3
       database: storage/test_cache.sqlite3
       migrations_paths: db/cache_migrate
-    schema_format: ruby
-    schema_dump: cache_schema.rb
+      schema_format: ruby
+      schema_dump: cache_schema.rb
 # As with config/credentials.yml, you never want to store sensitive information,
 # like your database password, in your source code. If your source code is
 # ever seen by anyone, they now have access to your database.

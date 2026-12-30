@@ -20,7 +20,7 @@ CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public;
 -- Name: pg_stat_statements; Type: EXTENSION; Schema: -; Owner: -
 --
 
-CREATE EXTENSION IF NOT EXISTS pg_stat_statements WITH SCHEMA public;
+-- CREATE EXTENSION IF NOT EXISTS pg_stat_statements WITH SCHEMA public;
 
 
 --
@@ -1534,6 +1534,36 @@ ALTER SEQUENCE public.images_id_seq OWNED BY public.images.id;
 
 
 --
+-- Name: incoming_sms; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.incoming_sms (
+    id bigint NOT NULL,
+    digest character varying NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: incoming_sms_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.incoming_sms_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: incoming_sms_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.incoming_sms_id_seq OWNED BY public.incoming_sms.id;
+
+
+--
 -- Name: items; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -3024,6 +3054,13 @@ ALTER TABLE ONLY public.images ALTER COLUMN id SET DEFAULT nextval('public.image
 
 
 --
+-- Name: incoming_sms id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.incoming_sms ALTER COLUMN id SET DEFAULT nextval('public.incoming_sms_id_seq'::regclass);
+
+
+--
 -- Name: items id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -3503,6 +3540,14 @@ ALTER TABLE ONLY public.huts
 
 ALTER TABLE ONLY public.images
     ADD CONSTRAINT images_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: incoming_sms incoming_sms_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.incoming_sms
+    ADD CONSTRAINT incoming_sms_pkey PRIMARY KEY (id);
 
 
 --
@@ -4112,6 +4157,20 @@ CREATE UNIQUE INDEX index_external_spots_on_source_api_and_source_id ON public.e
 
 
 --
+-- Name: index_incoming_sms_on_created_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_incoming_sms_on_created_at ON public.incoming_sms USING btree (created_at);
+
+
+--
+-- Name: index_incoming_sms_on_digest; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_incoming_sms_on_digest ON public.incoming_sms USING btree (digest);
+
+
+--
 -- Name: index_logs_on_date; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4279,6 +4338,7 @@ CREATE UNIQUE INDEX unique_schema_migrations ON public.schema_migrations USING b
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261230210143'),
 ('20261230184405'),
 ('20261226082609'),
 ('20261226064433'),
@@ -4543,5 +4603,6 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20191214060653'),
 ('20191210072958'),
 ('20191210065819'),
-('1');
+('1'),
+('0');
 

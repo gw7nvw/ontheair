@@ -52,9 +52,18 @@ class PostsController < ApplicationController
       return
     end
 
-    # passkey = nil
     acctnumber = params[:from] || params[:From]
     acctnumber = acctnumber&.strip&.delete(" ")
+
+    # check for duplicates
+    if IncomingSms.duplicate?(from: acctnumber, text: params[:text] , sent_stamp: params[:sentStamp])
+      logger.info "Duplicate SMS received: #{params.to_json}"
+      render json: { result: "success" }
+      return 
+    end
+
+
+    # passkey = nil
     logger.debug 'DEBUG from number: #{acctnumber}'
     user = User.find_by(acctnumber: acctnumber)
     logger.error "ERROR: SMS account not found for #{acctnumber}" if !user

@@ -12,8 +12,8 @@ module SendWwffSpot
       puts es.to_json
       topic=Topic.find(SPOT_TOPIC)
       if es and es.time then
-        pnp_response = Post.send_to_pnp(false, "[#{es.code}]", es.activatorCallsign, es.frequency, es.mode, es.comments, topic, es.time.strftime("%Y-%m-%d"), es.time.strftime("%H:%M"), "UTC", es.callsign)
-        puts pnp_response.to_json
+        wwff_response = Post.send_to_wwff(false, es.activatorCallsign, es.callsign, es.callsign, es.code, es.frequency, es.mode, es.comments)
+        puts wwff_response.to_json
       end
     end
   end
