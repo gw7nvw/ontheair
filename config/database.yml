@@ -31,6 +31,8 @@ development:
     adapter: sqlite3
     database: storage/development_cache.sqlite3
     migrations_paths: db/cache_migrate
+    schema_format: ruby
+    schema_dump: cache_schema.rb
   # The specified database role being used to connect to PostgreSQL.
   # To create additional roles in PostgreSQL see `$ createuser --help`.
   # When left blank, PostgreSQL will use the default role. This is
@@ -69,6 +71,8 @@ test:
       adapter: sqlite3
       database: storage/test_cache.sqlite3
       migrations_paths: db/cache_migrate
+    schema_format: ruby
+    schema_dump: cache_schema.rb
 # As with config/credentials.yml, you never want to store sensitive information,
 # like your database password, in your source code. If your source code is
 # ever seen by anyone, they now have access to your database.
@@ -98,6 +102,8 @@ production:
     adapter: sqlite3
     database: storage/production_cache.sqlite3
     migrations_paths: db/cache_migrate
+    schema_format: ruby
+    schema_dump: cache_schema.rb
   queue:
     <<: *primary_production
     database: ontheair_production_queue
@@ -116,6 +122,8 @@ uat:
     adapter: sqlite3
     database: storage/uat.sqlite3
     migrations_paths: db/cache_migrate
+    schema_format: ruby
+    schema_dump: cache_schema.rb
   queue:
     <<: *primary_uat
     database: ontheair_uat_queue
