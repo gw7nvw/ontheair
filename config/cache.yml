@@ -15,3 +15,6 @@ test:
 production:
   database: cache
   <<: *default
+uat:
+  database: cache
+  <<: *default

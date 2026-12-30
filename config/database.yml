@@ -29,7 +29,7 @@ development:
     database: hota_development
   cache:
     adapter: sqlite3
-    database: storage/production_cache.sqlite3
+    database: storage/development_cache.sqlite3
     migrations_paths: db/cache_migrate
   # The specified database role being used to connect to PostgreSQL.
   # To create additional roles in PostgreSQL see `$ createuser --help`.
@@ -113,8 +113,8 @@ uat:
     database: hota_uat
     username: ontheair
   cache:
-    <<: *primary_uat
-    database: ontheair_uat_cache
+    adapter: sqlite3
+    database: storage/uat.sqlite3
     migrations_paths: db/cache_migrate
   queue:
     <<: *primary_uat
