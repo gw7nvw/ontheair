@@ -419,6 +419,8 @@ class PostsController < ApplicationController
       @post.callsign = @post.callsign.strip if @post.callsign
       @post.mode = @post.mode.strip if @post.mode
       if params[:post][:asset_codes]
+        #remove GPS error
+          params[:post][:asset_codes] = params[:post][:asset_codes].gsub('GPS not ready, try again','')
         # check fo X,Y
         if params[:post][:asset_codes].match(/-?([0-9\.])+,( )?-?([0-9\.])+/)
           loc_text=params[:post][:asset_codes]
