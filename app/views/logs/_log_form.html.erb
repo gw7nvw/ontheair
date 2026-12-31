@@ -77,7 +77,7 @@
                 <ul class="dropdown-menu">
                   <li><%= link_to "... from list", '/query?assetfield=asset', :remote => true,  :onclick => "search_assets('asset')" %></li>
                   <li><%= link_to "... from map", '#',  :onclick => "site_selectPlace(null,'log_asset_codes', 'asset_names', 'log_location1', 'log_x1', 'log_y1', null, null, site_green_star,true);return false;" %></li>
-                  <li><%= link_to "Clear", '#',  :onclick => "site_clear_element(['log_asset_codes', 'log_location1', 'log_x1', 'log_y1']);site_clear_html_element(['asset_names']);map_clear_scratch_layer(null,site_green_star);return false;" %></li>
+                  <li><%= link_to "Clear", '#',  :onclick => "site_clear_element(['log_loc_desc1', 'log_asset_codes', 'log_location1', 'log_x1', 'log_y1']);site_clear_html_element(['asset_names']);map_clear_scratch_layer(null,site_green_star);return false;" %></li>
                 </ul>
               </li>
             </ul>

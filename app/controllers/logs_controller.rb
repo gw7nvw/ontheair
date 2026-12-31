@@ -155,9 +155,11 @@ class LogsController < ApplicationController
       end
 
       @log.assign_attributes(log_params)
+      @log.comments1 = @log.loc_desc1
       loguser = User.find_by_callsign_date(@log.callsign1.upcase, @log.date)
       if (loguser.id === current_user.id) || current_user.is_admin
         @log.asset_codes = params[:log][:asset_codes].delete("{").delete("}").split(",")
+        logger.debug "LOG: #{@log.to_json}"
         if @log.save
           flash[:success] = "Log details updated"
           @user = User.find_by(callsign: @log.callsign1)

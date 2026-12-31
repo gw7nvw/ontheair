@@ -100,7 +100,7 @@ production:
     username: ontheair
   cache:
     adapter: sqlite3
-    database: storage/production_cache.sqlite3
+    database: /var/www/ontheair/storage/production_cache.sqlite3
     migrations_paths: db/cache_migrate
     schema_format: ruby
     schema_dump: cache_schema.rb
