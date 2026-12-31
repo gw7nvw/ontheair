@@ -25,9 +25,9 @@ class ExternalAlert < ApplicationRecord
     a = aa.first
     puts "CODE: #{code} #{a.to_json}"
     type = a[:pnp_class] 
-    ca.code = [self.code]
-    ca.name = [a[:name]]
-    ca.act_type = [type]
+    ca.code = aa.map{|c| c[:code]}
+    ca.name = aa.map{|c| c[:name]}
+    ca.act_type = aa.map{|c| c[:pnp_class]}
     ca.location = a[:asset]&.location
     ca.post_id = -self.id
     ca.save
@@ -177,7 +177,7 @@ def self.fetch
           starttime: if alert["startDate"].to_datetime then (alert["startDate"]+" "+alert["startTime"]).to_datetime.in_time_zone(@tz.name).strftime("%Y-%m-%d %H:%M") else "" end,
           duration: duration,
           activatingCallsign: alert["activator"].strip,
-          code: alert["reference"],
+          code: alert["reference"]+if !alert["otherReferences"].blank? then (","+alert["otherReferences"]) else "" end,
           name: alert["name"],
           frequency: alert["frequencies"],
           mode: "",
