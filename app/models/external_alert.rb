@@ -197,7 +197,7 @@ def self.fetch
     @all_alerts.each do |alert|
       # puts alert.to_json
       begin
-        dups = ExternalAlert.where(starttime: alert[:starttime].tr("A-Z,a-z,[()]", "").strip, activatingCallsign: alert[:activatingCallsign], code: alert[:code], frequency: alert[:frequency], mode: alert[:mode], programme: alert[:programme],comments: alert[:comments])
+        dups = ExternalAlert.where(starttime: alert[:starttime].tr("A-Z,a-z,[()]", "").strip, activatingCallsign: alert[:activatingCallsign], code: alert[:code], frequency: alert[:frequency], mode: alert[:mode], programme: alert[:programme],comments: alert[:comments][0..254])
         if !(dups && dups.count.positive?)
            puts "Deleting old records with source='#{alert[:source]}' AND source_id=#{alert[:source_id]}"
            ActiveRecord::Base.connection.execute("DELETE FROM external_alerts WHERE source='#{alert[:source]}' AND source_id=#{alert[:source_id]}") if alert[:source] and alert[:source_id]
@@ -217,6 +217,7 @@ def self.fetch
     if ENV["RAILS_ENV"]!="test"
       puts "PURGING OLD ALERTS"
       ActiveRecord::Base.connection.execute("delete from external_alerts where starttime + (duration::float * interval '1 hour') < '#{oneweekago}'"); puts "PURGING" if ENV["RAILS_ENV"]!="test"
+      ActiveRecord::Base.connection.execute("delete from consolidated_alerts where act_time + (duration::float * interval '1 hour') < '#{oneweekago}'"); puts "PURGING" if ENV["RAILS_ENV"]!="test"
     end
 
   @all_alerts
@@ -300,7 +301,10 @@ def self.synch_deletions(source, api_source_ids)
       .pluck(:source_id)
   missing_ids = local_future_ids - api_source_ids
   if missing_ids.any?
+    ea_ids=ExternalAlert.where(source: source, source_id: missing_ids)
+    post_ids=ea_ids.map{|ea| -ea.id}
     ExternalAlert.where(source: source, source_id: missing_ids).delete_all
+    ConsolidatedAlert.where(post_id: post_ids).delete_all
   end
 end
 
