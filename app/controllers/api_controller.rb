@@ -147,7 +147,7 @@ class ApiController < ApplicationController
         "UNNEST(name) AS s_name",
         "UNNEST(code) AS s_reference",
         "UNNEST(act_type) AS s_act_type",
-        "CAST(SUBSTRING(COALESCE(frequency, '0') FROM '[0-9.]+') AS NUMERIC) * 1000 AS frequency",
+        "CAST( COALESCE( SUBSTRING(frequency FROM '[0-9]+(?:\\\.[0-9]+)?|\\\.[0-9]+'), '0') AS NUMERIC) * 1000 AS frequency", 
         :mode,
         "act_callsign AS activator",
         "updated_at AS created_time",
@@ -159,14 +159,15 @@ class ApiController < ApplicationController
     alerts = ConsolidatedAlert.from(base_query, :consolidated_alerts)
     alerts = alerts.where(s_act_type: act_type_array) if act_type_array.present?
     alerts = alerts.where('post_id::integer >0') if !params[:include_external] #local posts have +ve id, external alerts have -ve id
-    alerts = alerts.limit(200)
+    alerts = alerts.limit(2000)
 
+    logger.debug alerts.to_json
     alerts_hash = alerts.map do |alert|
       {
         id: alert.id,
         comments: alert.comments,
         referenced_time: alert.referenced_time,
-        duration: alert.duration,
+        duration: alert.duration.to_f,
         name: alert.s_name,
         reference: alert.s_reference,
         act_type: alert.s_act_type,
