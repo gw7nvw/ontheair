@@ -247,16 +247,20 @@ def self.normalize_ausp_html(raw_response)
     count=2
     while row_count and count<row_count do
       row=get_row(spot_table, count)
-      s_date = get_clean_text(get_col(row,1))
+      s_date = get_clean_text(get_col(row,1))[0..10]
       s_time = get_clean_text(get_col(row,2))
-      starttime = s_time&.split('-')&.first
-      endtime = s_time&.split('-')&.last
-      begin
-        duration_s = endtime.to_time - starttime.to_time
-      rescue
-        duration_s = 3600
+      if s_time.include?('Morning') or s_time.include?('Afternoon') or s_time.include?('All Day')
+        starttime="00:00"
+        duration_s = 3600 * 24
+      else
+        starttime = s_time&.split('-')&.first
+        endtime = s_time&.split('-')&.last
+        begin
+          duration_s = endtime.to_time - starttime.to_time
+        rescue
+          duration_s = 3600
+        end
       end
-
       s_activator = get_clean_text(get_col(row,3))
       s_freq = get_clean_text(get_col(row,7))
       s_mode = get_clean_text(get_col(row,8))
@@ -266,7 +270,7 @@ def self.normalize_ausp_html(raw_response)
       alerts << {
           source:            "AUSP",
           source_id:         signed_crc32([s_date&.strip,s_time&.strip,s_activator&.strip,s_reference&.strip].join),
-          starttime:         s_date+" "+starttime&.strip,
+          starttime:         s_date&.strip+" "+starttime&.strip,
           duration:          ((duration_s||3600)/3600).round(1).to_s,
           activatingCallsign: s_activator&.strip&.upcase,
           code:              s_reference&.strip&.upcase,
