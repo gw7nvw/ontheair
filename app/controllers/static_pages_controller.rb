@@ -62,7 +62,7 @@ class StaticPagesController < ApplicationController
     if @dxcc=="VK" then
       @items = Item.where(topic_id: VK_NEWS_TOPIC)
         .where(item_type: 'post')
-        .where(created_at>?',ack_time)
+        .where('created_at>?',ack_time)
         .order('created_at DESC')
         .limit(4)
       render "vk_home"
