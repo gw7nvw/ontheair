@@ -249,12 +249,14 @@ def self.normalize_ausp_html(raw_response)
       row=get_row(spot_table, count)
       s_date = get_clean_text(get_col(row,1))[0..10]
       s_time = get_clean_text(get_col(row,2))
-      if s_time.include?('Morning') or s_time.include?('Afternoon') or s_time.include?('All Day')
+      if s_time.upcase.include?('MORNING') or s_time.upcase.include?('AFTERNOON') or s_time.upcase.include?('ALL DAY')
         starttime="00:00"
         duration_s = 3600 * 24
+        time_comments = "("+(s_time[0..10]&.strip || "")+") "
       else
         starttime = s_time&.split('-')&.first
         endtime = s_time&.split('-')&.last
+        time_comments = ""
         begin
           duration_s = endtime.to_time - starttime.to_time
         rescue
@@ -266,7 +268,7 @@ def self.normalize_ausp_html(raw_response)
       s_mode = get_clean_text(get_col(row,8))
       s_reference = get_clean_text(get_col(row,4))
       s_name = get_clean_text(get_col(row,5))
-      s_comments = get_clean_text(get_col(row,9))
+      s_comments = time_comments + get_clean_text(get_col(row,9))
       alerts << {
           source:            "AUSP",
           source_id:         signed_crc32([s_date&.strip,s_time&.strip,s_activator&.strip,s_reference&.strip].join),
