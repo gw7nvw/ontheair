@@ -10,19 +10,28 @@
          <% case alert[:act_type].first
             when "POTA"
               bcol="#006400"
+              fcol="#EEEEEE"
             when "SOTA"
               bcol="#8B008B"
+              fcol="#EEEEEE"
             when "HEMA"
               bcol="#FF1493"
+              fcol="#EEEEEE"
             when "WWFF"
               bcol="#556B2F"
+              fcol="#EEEEEE"
             when "ZLOTA"
               bcol="#8B0000"
-            else
+              fcol="#EEEEEE"
+            when "AUSP"
               bcol="#FF8C00"
+              fcol="#006600"
+            else
+              bcol="#660066"
+              fcol="#EEEEEE"
             end
          %>
-         <span class="bubble1" style="background: <%= bcol %> !important"><%= alert[:act_callsign] %>@<%= codes.join(',') %></span>
+       <span class="bubble1" style="background: <%= bcol %>; color: <%= fcol %> !important"><%= alert[:act_callsign] %>@<%= codes.join(',') %></span>
        <% end %>
     <% end %>
     <% if count == 0 %> <b>None</b> <% end %>
