@@ -20,7 +20,7 @@ CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public;
 -- Name: pg_stat_statements; Type: EXTENSION; Schema: -; Owner: -
 --
 
--- CREATE EXTENSION IF NOT EXISTS pg_stat_statements WITH SCHEMA public;
+CREATE EXTENSION IF NOT EXISTS pg_stat_statements WITH SCHEMA public;
 
 
 --
@@ -49,6 +49,166 @@ CREATE EXTENSION IF NOT EXISTS postgres_fdw WITH SCHEMA public;
 --
 
 CREATE EXTENSION IF NOT EXISTS unaccent WITH SCHEMA public;
+
+
+--
+-- Name: _meter_band_to_khz(numeric); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public._meter_band_to_khz(band numeric) RETURNS numeric
+    LANGUAGE plpgsql IMMUTABLE
+    AS $$
+BEGIN
+    RETURN CASE band
+        WHEN 2200 THEN 136        -- LF
+        WHEN 630  THEN 472        -- MF
+        WHEN 160  THEN 1800
+        WHEN 80   THEN 3500
+        WHEN 60   THEN 5350
+        WHEN 40   THEN 7000
+        WHEN 30   THEN 10100
+        WHEN 20   THEN 14000
+        WHEN 17   THEN 18068
+        WHEN 15   THEN 21000
+        WHEN 12   THEN 24890
+        WHEN 10   THEN 28000
+        WHEN 8    THEN 40000
+        WHEN 6    THEN 50000
+        WHEN 5    THEN 60000
+        WHEN 4    THEN 70000
+        WHEN 2    THEN 144000
+        WHEN 1.25 THEN 222000
+        ELSE NULL
+    END;
+END;
+$$;
+
+
+--
+-- Name: parse_freq_to_khz(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.parse_freq_to_khz(raw_freq text) RETURNS numeric
+    LANGUAGE plpgsql IMMUTABLE
+    AS $$
+DECLARE
+    cleaned TEXT;
+    band_match TEXT;
+    freq_match TEXT[];
+    num_val NUMERIC;
+    unit_val TEXT;
+BEGIN
+    IF raw_freq IS NULL OR trim(raw_freq) = '' THEN
+        RETURN NULL;
+    END IF;
+
+    cleaned := lower(trim(raw_freq));
+
+    -- 1. Check for explicit wavelength bands first (e.g., '40m', '80-20m', '70cm', '1.2cm')
+    band_match := substring(cleaned FROM '^([0-9]+(?:\.[0-9]+)?)\s*(?:-[0-9]+(?:\.[0-9]+)?\s*)?(m|cm|mm)\y');
+    IF band_match IS NOT NULL THEN
+        IF cleaned ~ '^[0-9]+(?:\.[0-9]+)?\s*(?:-[0-9]+(?:\.[0-9]+)?\s*)?mm\y' THEN
+            RETURN CASE band_match::NUMERIC
+                WHEN 6   THEN 47000000    -- 47 GHz
+                WHEN 4   THEN 76000000    -- 76 GHz
+                WHEN 2.5 THEN 122250000   -- 122 GHz
+                WHEN 2   THEN 134000000   -- 134 GHz
+                WHEN 1.2 THEN 241000000   -- 241 GHz
+                ELSE NULL
+            END;
+        ELSIF cleaned ~ '^[0-9]+(?:\.[0-9]+)?\s*(?:-[0-9]+(?:\.[0-9]+)?\s*)?cm\y' THEN
+            RETURN CASE band_match::NUMERIC
+                WHEN 70  THEN 430000      -- 430 MHz
+                WHEN 33  THEN 902000      -- 902 MHz (Region 2)
+                WHEN 23  THEN 1296000     -- 1.296 GHz
+                WHEN 13  THEN 2320000     -- 2.32 GHz
+                WHEN 9   THEN 3400000     -- 3.4 GHz
+                WHEN 6   THEN 5760000     -- 5.76 GHz
+                WHEN 3   THEN 10368000    -- 10.368 GHz
+                WHEN 1.2 THEN 24048000    -- 24.048 GHz
+                ELSE NULL
+            END;
+        ELSE
+            RETURN CASE band_match::NUMERIC
+                WHEN 2200 THEN 136        -- 136 kHz (LF)
+                WHEN 630  THEN 472        -- 472 kHz (MF)
+                WHEN 160  THEN 1800
+                WHEN 80   THEN 3500
+                WHEN 60   THEN 5350
+                WHEN 40   THEN 7000
+                WHEN 30   THEN 10100
+                WHEN 20   THEN 14000
+                WHEN 17   THEN 18068
+                WHEN 15   THEN 21000
+                WHEN 12   THEN 24890
+                WHEN 10   THEN 28000
+                WHEN 8    THEN 40000      -- 40 MHz
+                WHEN 6    THEN 50000
+                WHEN 5    THEN 60000      -- 60 MHz
+                WHEN 4    THEN 70000      -- 70 MHz
+                WHEN 2    THEN 144000
+                WHEN 1.25 THEN 222000     -- 222 MHz
+                ELSE NULL
+            END;
+        END IF;
+    END IF;
+
+    -- 2. Extract the first number AND its immediately attached unit (if any)
+    freq_match := regexp_match(cleaned, '([0-9]+(?:\.[0-9]+)?|\.[0-9]+)\s*(ghz|mhz|khz|hz)?\y');
+    
+    IF freq_match IS NULL THEN
+        RETURN NULL;
+    END IF;
+
+    num_val  := freq_match[1]::NUMERIC;
+    unit_val := freq_match[2];
+
+    IF num_val = 0 THEN
+        RETURN NULL;
+    END IF;
+
+    -- 3. Convert based on explicit unit first, then smart magnitude heuristics
+    IF unit_val = 'ghz' THEN
+        RETURN num_val * 1000000;
+    ELSIF unit_val = 'mhz' THEN
+        RETURN num_val * 1000;
+    ELSIF unit_val = 'khz' THEN
+        RETURN num_val;
+    ELSIF unit_val = 'hz' THEN
+        RETURN num_val / 1000;
+    ELSE
+        -- No explicit unit provided:
+        -- 1. If it's a pure integer (no decimal) matching a standard meter band, treat as band (e.g., '40, 20' -> 40m -> 7000)
+        IF freq_match[1] !~ '\.' AND num_val IN (2200, 630, 160, 80, 60, 40, 30, 20, 17, 15, 12, 10, 6, 2) THEN
+            RETURN CASE num_val
+                WHEN 2200 THEN 136
+                WHEN 630  THEN 472
+                WHEN 160  THEN 1800
+                WHEN 80   THEN 3500
+                WHEN 60   THEN 5350
+                WHEN 40   THEN 7000
+                WHEN 30   THEN 10100
+                WHEN 20   THEN 14000
+                WHEN 17   THEN 18068
+                WHEN 15   THEN 21000
+                WHEN 12   THEN 24890
+                WHEN 10   THEN 28000
+                WHEN 6    THEN 50000
+                WHEN 2    THEN 144000
+            END;
+        ELSIF num_val < 130 THEN
+            -- e.g., 7.144 -> 7144; 7 (from '7,20,10,21') -> 7000; 40.0 -> 40000
+            RETURN num_val * 1000;
+        ELSIF num_val >= 100000000 THEN
+            -- Entered in Hz (e.g., 140740000 -> 140740)
+            RETURN num_val / 1000;
+        ELSE
+            -- Already in kHz (e.g., 7074, 14074, 145990)
+            RETURN num_val;
+        END IF;
+    END IF;
+END;
+$$;
 
 
 --
@@ -4338,6 +4498,7 @@ CREATE UNIQUE INDEX unique_schema_migrations ON public.schema_migrations USING b
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20270101003718'),
 ('20261230210143'),
 ('20261230184405'),
 ('20261226082609'),

@@ -147,7 +147,7 @@ class ApiController < ApplicationController
         "UNNEST(name) AS s_name",
         "UNNEST(code) AS s_reference",
         "UNNEST(act_type) AS s_act_type",
-        "CAST( COALESCE( SUBSTRING(frequency FROM '[0-9]+(?:\\\.[0-9]+)?|\\\.[0-9]+'), '0') AS NUMERIC) * 1000 AS frequency", 
+        "parse_freq_to_khz(frequency) AS frequency",
         :mode,
         "act_callsign AS activator",
         "updated_at AS created_time",
