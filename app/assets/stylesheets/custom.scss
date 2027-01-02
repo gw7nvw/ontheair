@@ -50,6 +50,16 @@ $lightblue: #4444ff;
 }
 }
 
+// stop pinch-to-zoom on map zooming page accidentally
+// app/assets/stylesheets/custom.scss
+.ol-viewport,
+.ol-overlaycontainer,
+.ol-overlaycontainer-stopevent,
+.ol-control,
+.ol-control button {
+  touch-action: none !important;
+}
+
 a {
   color: #007bcc;
 }
@@ -538,7 +548,7 @@ p {
         display:block;
         padding:2px;
         font-size: 0.9em;
-
+        pointer-events: none
 }
 
 
