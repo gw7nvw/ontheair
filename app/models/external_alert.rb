@@ -246,17 +246,29 @@ def self.normalize_ausp_html(raw_response)
     spot_table=get_table(raw_response,1)
     row_count=get_row_count(spot_table)
     count=2
+    time_diff = 0
     while row_count and count<row_count do
       row=get_row(spot_table, count)
       s_date = get_clean_text(get_col(row,1))[0..10]
       s_time = get_clean_text(get_col(row,2))
       if s_time.upcase.include?('MORNING') or s_time.upcase.include?('AFTERNOON') or s_time.upcase.include?('ALL DAY')
-        starttime="00:00"
+        sydney_tz = ActiveSupport::TimeZone["Australia/Sydney"]
+        target_utc = begin
+          date = Date.iso8601(s_date)
+          Time.utc(date.year, date.month, date.day)
+              .in_time_zone(sydney_tz)
+              .beginning_of_day
+              .utc
+        rescue ArgumentError, TypeError
+          nil
+        end
+        start_string = target_utc&.strftime("%Y-%m-%d %H:%M") || ""
         duration_s = 3600 * 24
         time_comments = "("+(s_time[0..10]&.strip || "")+") "
       else
         starttime = s_time&.split('-')&.first
         endtime = s_time&.split('-')&.last
+        start_string = s_date&.strip+" "+starttime&.strip
         time_comments = ""
         begin
           duration_s = endtime.to_time - starttime.to_time
@@ -273,7 +285,7 @@ def self.normalize_ausp_html(raw_response)
       alerts << {
           source:            "AUSP",
           source_id:         signed_crc32([s_date&.strip,s_time&.strip,s_activator&.strip,s_reference&.strip].join),
-          starttime:         s_date&.strip+" "+starttime&.strip,
+          starttime:         start_string,
           duration:          ((duration_s||3600)/3600).round(1).to_s,
           activatingCallsign: s_activator&.strip&.upcase,
           code:              s_reference&.strip&.upcase,
