@@ -98,11 +98,16 @@ class StaticPagesController < ApplicationController
 
   def recent
     if @brief
+      logger.debug "HERE!!!!"
       @fulllogs = Log.where("asset_codes != '{}'").order('date desc').limit(20)
     else
       @fulllogs = Log.all.order('date desc') 
     end
-    @logs = @fulllogs.paginate(per_page: 20, page: params[:page])
+    if @brief then 
+      @logs = @fulllogs
+    else
+      @logs = @fulllogs.paginate(per_page: 20, page: params[:page]) 
+    end
     Asset.preload_codes(@logs.flat_map(&:asset_codes).compact.uniq)
     Log.preload_activity_stats(@logs)
   end

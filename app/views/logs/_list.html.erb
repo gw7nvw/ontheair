@@ -1,4 +1,4 @@
-  <div class="name_pagination"> <%= will_paginate(@logs) %></div>
+<% if !@brief %>  <div class="name_pagination"> <%= will_paginate(@logs) %></div> <% end %>
   <div class="photo-bar">
   <table class="places" id="log_table">
     <tr>
@@ -55,5 +55,5 @@
     <% end end %>
   </table>
   </div>
-  <div class="name_pagination"> <%= will_paginate(@logs) %></div>
+<% if !@brief %>  <div class="name_pagination"> <%= will_paginate(@logs) %></div> <% end %>
 
