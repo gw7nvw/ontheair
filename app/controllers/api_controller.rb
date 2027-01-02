@@ -239,7 +239,7 @@ class ApiController < ApplicationController
         :id,
         "post_id[cardinality(post_id)] as s_post_id",
         %q{substring(comments[cardinality(comments)] FROM ':\s*(.*?)\s*\(') as s_comments},
-        "created_at as referenced_time",
+        "updated_at as referenced_time",
         "unnest(name) as s_name",
         "unnest(code) as s_code",
         "unnest(spot_type) as s_act_type",
